@@ -22,7 +22,7 @@ The GDD has open sections (Concept Art, level structure brainstorming), and its 
 
 ## Planning workflow
 
-Big features and the Godot migration are planned with `/wayfinder`: a map issue labelled `wayfinder:map` on GitHub, with decision tickets as sub-issues. One ticket per session. Tracker mechanics live in `docs/agents/issue-tracker.md`.
+Big features and the Godot migration are planned with `/wayfinder`: a map issue labelled `wayfinder:map` on GitHub, with decision tickets as sub-issues. One ticket per session. Tracker mechanics live in `docs/agents/issue-tracker.md`. A finished map is handed off with `/wayfinder-handoff`, which follows `docs/agents/afk-pipeline.md` and writes implementation plans into `docs/plans/`.
 
 ## Claude Code setup
 

@@ -1,5 +1,20 @@
 # Contributing
 
+## Branches
+
+Branch from `main`, one branch per issue or closely related set of changes. **AI agents always use a topic-prefixed branch**, never a personal branch and never an auto-generated codename like `claude/charming-faraday-37tkyg`. Humans may also use `<username>/<short-description>`.
+
+Topic prefixes:
+
+- `feat/`: new features, systems and tooling: `feat/platform-services-seam`
+- `fix/`: bug fixes: `fix/seeded-gameplay-rng`
+- `docs/`: documentation-only changes, including handoff plans: `docs/chapter-terms`
+- `research/`: research findings and spikes: `research/godot-stage-restore`
+- `prototype/`: throwaway feel prototypes: `prototype/controller-aim`
+- `chore/`: maintenance with no behaviour change
+
+If the work is tied to a GitHub issue, put the issue number at the start of the slug: `feat/140-wayfinder-handoff`. Slugs are kebab-case, five words at most, and never a single generic word like `misc` or `updates`.
+
 ## Pull requests
 
 Open every PR with its metadata set, either in the `gh pr create` call or immediately after with `gh pr edit`:

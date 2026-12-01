@@ -44,3 +44,35 @@ Used by `/wayfinder`. The **map** is a single issue with **child** issues as tic
 - **Frontier query**: list the map's open children (`gh issue list --state open`, scoped to the map's sub-issues / task list), drop any with an open blocker (`issue_dependencies_summary.blocked_by > 0`, or an open issue in the `Blocked by` line) or an assignee; first in map order wins.
 - **Claim**: `gh issue edit <n> --add-assignee @me`, the session's first write.
 - **Resolve**: `gh issue comment <n> --body "<answer>"`, then `gh issue close <n>`, then append a context pointer (gist + link) to the map's Decisions-so-far.
+
+### Destination types and handoff
+
+Every map declares one destination type as a `**Type:**` line under `## Destination`. The four types and their terminal artifacts are defined in [`afk-pipeline.md`](afk-pipeline.md); that table is the only definition.
+
+- **Read a map's type**: `gh api repos/snackpackgames/Rubbley/issues/<map_number> --jq '.body' | grep '^\*\*Type:\*\*'`
+- **Hand a finished map off**: `/wayfinder-handoff <map_number>`. It's gated on a declared type, all tickets closed, and no open decisions. It writes the plan, merges it to `main` **before** filing issues, wires `blocked_by` edges, applies the label, and leaves the map open.
+- **Park fog**: a `wayfinder:parked` issue, `blocked_by` its trigger and **not** a sub-issue of the map. See [`afk-pipeline.md`](afk-pipeline.md#parking-the-fog).
+- **Check an issue is genuinely takeable**: `gh api repos/snackpackgames/Rubbley/issues/<n>/dependencies/blocked_by --jq '[.[] | select(.state == "open")] | length'`. `0` means takeable. An issue with no dependencies returns `[]` and exits 0.
+
+## Cloud sessions (Claude Code on the web)
+
+<!-- Ported from snackpackgames/fiber documentation/agents/issue-tracker.md @ 2c0ed5b. Adapted for Rubbley; not kept in sync (see snackpackgames/agent-factory#1). -->
+
+Claude Code cloud sessions reach GitHub through a proxy that allows the REST API but refuses GraphQL (`api.github.com/graphql` returns `403: GitHub GraphQL is not available from Claude Code sessions`). This is a platform restriction, not a repo or token permission, and no session setting lifts it. Local sessions use the developer's own `gh` login and aren't affected.
+
+Most `gh` porcelain commands are built on GraphQL (`gh issue create/view/list/edit/close/comment`, `gh pr edit`), so in a cloud session use the GitHub MCP tools or `gh api` REST calls instead:
+
+| Operation | REST equivalent |
+|---|---|
+| Create an issue | MCP `issue_write` (`method: create`), or `gh api repos/snackpackgames/Rubbley/issues -f title=... -f body=... -f 'labels[]=...'` |
+| Read an issue | `gh api repos/snackpackgames/Rubbley/issues/<n>`; comments at `.../issues/<n>/comments` |
+| Make it a sub-issue | `gh api --method POST repos/snackpackgames/Rubbley/issues/<parent>/sub_issues -F sub_issue_id=<child-db-id>` |
+| Set the milestone | `gh api -X PATCH repos/snackpackgames/Rubbley/issues/<n> -F milestone=<milestone_number>` (list numbers with `gh api repos/snackpackgames/Rubbley/milestones`) |
+| Add labels | `gh api -X POST repos/snackpackgames/Rubbley/issues/<n>/labels -f 'labels[]=...'` |
+| Assign | `gh api -X POST repos/snackpackgames/Rubbley/issues/<n>/assignees -f 'assignees[]=<login>'` |
+| Comment | MCP `add_issue_comment`, or `gh api repos/snackpackgames/Rubbley/issues/<n>/comments -f body=...` |
+| Close | `gh api -X PATCH repos/snackpackgames/Rubbley/issues/<n> -f state=closed -f state_reason=completed` |
+| Edit an issue or map body | `gh api -X PATCH repos/snackpackgames/Rubbley/issues/<n> -f body="$(cat <file>)"`, which replaces the whole body |
+| Create a PR (only if `gh pr create` fails) | `gh api -X POST repos/snackpackgames/Rubbley/pulls -f title=... -f head=<branch> -f base=main -f body=...` |
+| PR labels / assignee / milestone | Use the **issues** endpoints with the PR's number: `.../issues/<pr_number>/labels`, `/assignees`, and `-X PATCH .../issues/<pr_number> -F milestone=<n>`. `gh pr edit` is GraphQL-backed and fails |
+| `blocked_by` links | The `gh api` calls under [Wayfinding operations](#wayfinding-operations) already use REST and work as written |
