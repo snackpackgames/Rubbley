@@ -65,6 +65,15 @@ jobs:
           path: build/web-playtest/
           if-no-files-found: error
 
+      # Pages packages the export here, not in the deploy job: deploy-pages lists
+      # the run's artifacts once, with no retry, and an artifact uploaded seconds
+      # earlier in the same job sometimes isn't listed yet ("No artifacts named
+      # github-pages"). The gap between jobs lets the listing catch up.
+      - if: github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: build/web-playtest/
+
   deploy:
     if: github.ref == 'refs/heads/main'
     needs: check
@@ -77,14 +86,5 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/download-artifact@v8
-        with:
-          name: web-playtest
-          path: build/web-playtest/
-
-      - uses: actions/upload-pages-artifact@v5
-        with:
-          path: build/web-playtest/
-
       - id: deployment
         uses: actions/deploy-pages@v5
