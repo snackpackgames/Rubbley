@@ -1,10 +1,12 @@
 # The official GDScript style guide, enforced by compiler, formatter and lint gates that block CI
 
+> Amended on 2026-12-08: the link to the GDScript style page now lives in `AGENTS.md`, which `CLAUDE.md` imports ([AGENTS.md split for Rubbley, ready for Antigravity](https://github.com/snackpackgames/Rubbley/issues/187)).
+
 Rubbley is GDScript-only and mostly agent-built, so nothing like a type checker or C# compiler catches mistakes before runtime unless we turn Godot's own warnings into one. Agents follow the official Godot 4.7 GDScript style guide, and every rule we can check mechanically is a gate in `scripts/check.sh` that blocks merging.
 
 ## The standard
 
-- The official GDScript style guide is the standard. Rubbley's rules live in `docs/agents/gdscript-style.md`, linked from `CLAUDE.md`, and only list additions to the guide, never restate it. Code structure (scenes, autoloads, signals) is the architecture-conventions decision, not this page.
+- The official GDScript style guide is the standard. Rubbley's rules live in `docs/agents/gdscript-style.md`, linked from `AGENTS.md`, and only list additions to the guide, never restate it. Code structure (scenes, autoloads, signals) is the architecture-conventions decision, not this page.
 - The page starts with four additions; more are added only when a review finds a real problem:
   - Glossary terms are used verbatim in names (`CelestialBody`, `celestial_body.gd`), and a glossary _Avoid_ term never appears in a name.
   - Every `class_name` script and every public method has a `##` doc comment.
