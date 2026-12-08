@@ -99,3 +99,7 @@ InitTestScene*.unity
 /build/
 # gdUnit4 test reports (ADR 0011)
 /reports/
+
+# Local env files (wizards, scripts); never committed
+.env
+.env.*
