@@ -83,9 +83,8 @@ Your task:
 
 5. Implement on a new branch (naming convention: see CONTRIBUTING.md → Branches;
    topic-prefixed with the issue number, e.g. feat/<n>-short-slug, never an
-   auto-generated codename branch). Follow existing code conventions and the
-   guidance in CLAUDE.md (no unnecessary abstractions, no comments unless the
-   WHY is non-obvious).
+   auto-generated codename branch). Follow existing code conventions,
+   CLAUDE.md, the ADRs in docs/adr/ and docs/agents/gdscript-style.md.
 
 6. Set up Godot with `source scripts/env.sh --install`. After adding a scene,
    script or class_name, run `bash scripts/import.sh` and commit every new
