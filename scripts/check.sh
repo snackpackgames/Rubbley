@@ -1,17 +1,18 @@
 #!/usr/bin/env bash
-# Runs every GDScript quality gate (ADR 0014). Agents run it before every
-# commit, and CI runs it in the required PR check.
+# Runs every repo quality gate: the GDScript gates (ADR 0014) and the skills
+# mirror. Agents run it before every commit, and CI runs it in the required
+# PR check.
 #
-#   scripts/check.sh        # compile, format check and lint
-#   scripts/check.sh --fix  # apply the formatter and sync the skills mirror
+#   scripts/check.sh        # check everything
+#   scripts/check.sh --fix  # sync the skills mirror and apply the formatter
 #
-# Gates: Godot's --check-only with warnings as errors, then the GDQuest
-# formatter (pinned in .gdscript-formatter-version) and its lint, which runs
-# every rule: none contradicts the official style guide at 0.27.0. Every .gd
-# in the Godot project is checked except vendored addons/. Last, every skipped
-# test must be quarantined against an open issue, looked up with gh. Before
-# all of that, .agents/skills/ must mirror .claude/skills/ exactly
-# (scripts/sync-skills.sh). Exits non-zero if any gate fails.
+# Gates: first, .agents/skills/ must mirror .claude/skills/ exactly
+# (scripts/sync-skills.sh). Then Godot's --check-only with warnings as errors,
+# then the GDQuest formatter (pinned in .gdscript-formatter-version) and its
+# lint, which runs every rule: none contradicts the official style guide at
+# 0.27.0. Every .gd in the Godot project is checked except vendored addons/.
+# Last, every skipped test must be quarantined against an open issue, looked
+# up with gh. Exits non-zero if any gate fails.
 
 set -uo pipefail
 

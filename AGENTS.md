@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Guidance for coding agents working in this repository. Claude Code reads it through `CLAUDE.md`, which adds only Claude Code's plugin and harness setup.
+Guidance for coding agents working in this repository.
 
 ## Project Overview
 
@@ -36,11 +36,11 @@ Before opening or updating a PR, follow the metadata checklist in [`CONTRIBUTING
 
 ## Skills
 
-Skills from `mattpocock/skills` and `theclaymethod/unslop` are vendored in `.claude/skills/` and pinned in `skills-lock.json`. Update them with `npx skills update -p`; add more with `npx skills add <repo> -a claude-code --copy -s <skill>`. `.claude/skills/` is the only source: `.agents/skills/` is a generated mirror for other agents. After changing a skill, run `scripts/check.sh --fix` (or `scripts/sync-skills.sh`) to refresh the mirror; `scripts/check.sh` fails while it has drifted.
-
-A skill that edits `CLAUDE.md`'s `## Agent skills` section (such as `setup-matt-pocock-skills`) edits that section here in `AGENTS.md` instead.
+Skills from `mattpocock/skills` and `theclaymethod/unslop` are vendored in `.claude/skills/` and pinned in `skills-lock.json`. Update them with `npx skills update -p`; add more with `npx skills add <repo> -a claude-code --copy -s <skill>`. `.claude/skills/` is the only source: `.agents/skills/` is a generated mirror for other agents. After changing a skill, run `scripts/check.sh --fix` to refresh the mirror.
 
 ## Agent skills
+
+A skill that edits `CLAUDE.md`'s `## Agent skills` section (such as `setup-matt-pocock-skills`) edits this section instead.
 
 ### Issue tracker
 
