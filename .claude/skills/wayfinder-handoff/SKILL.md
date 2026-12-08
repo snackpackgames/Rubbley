@@ -7,7 +7,7 @@ disable-model-invocation: true
 
 <!-- Ported from snackpackgames/fiber .claude/skills/wayfinder-handoff/SKILL.md @ 85aeabc. Adapted for Rubbley; not kept in sync (see snackpackgames/agent-factory#1). -->
 
-Hand a finished map off to whoever implements it: the scheduled routine, a human, or nobody if the destination was a decision.
+Hand a finished map off to whoever implements it: the pickup routine, a human, or nobody if the destination was a decision.
 
 Read `docs/agents/afk-pipeline.md` first. It holds the destination menu, the preconditions, the per-type procedures, the Feel section and the issue body template, and it is the only definition of each — follow it rather than the summary here, which exists to tell you the order of operations.
 

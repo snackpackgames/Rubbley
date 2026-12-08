@@ -31,7 +31,7 @@ Posted by the `/log-fix` skill on the agent PR whose work was corrected:
 | `logic-bug` | Wrong behaviour in the code |
 | `feel-miss` | Plays wrong against the prototype or the GDD section it cites (tuning, timing, responsiveness, camera), even though its tests pass. A fix a test could have caught is a `logic-bug` or a `test-smell` instead |
 | `test-smell` | Tests that are missing, weak, cargo-culted or testing the wrong thing |
-| `standards` | Breaks a documented convention (naming, structure, `CLAUDE.md`, `CONTRIBUTING.md`, [`gdscript-style.md`](gdscript-style.md)) that lint didn't catch |
+| `standards` | Breaks a documented convention (naming, structure, `AGENTS.md`, `CONTRIBUTING.md`, [`gdscript-style.md`](gdscript-style.md)) that lint didn't catch |
 | `docs-drift` | GDD snapshot, ADRs, plans or comments left out of date |
 | `rebase-drift` | Rework caused by `main` moving while the PR waited. It measures the queue, not the agent, so first-pass yield ignores it |
 
