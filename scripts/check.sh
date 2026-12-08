@@ -3,14 +3,15 @@
 # commit, and CI runs it in the required PR check.
 #
 #   scripts/check.sh        # compile, format check and lint
-#   scripts/check.sh --fix  # apply the formatter instead of checking format
+#   scripts/check.sh --fix  # apply the formatter and sync the skills mirror
 #
 # Gates: Godot's --check-only with warnings as errors, then the GDQuest
 # formatter (pinned in .gdscript-formatter-version) and its lint, which runs
 # every rule: none contradicts the official style guide at 0.27.0. Every .gd
 # in the Godot project is checked except vendored addons/. Last, every skipped
-# test must be quarantined against an open issue, looked up with gh. Exits
-# non-zero if any gate fails.
+# test must be quarantined against an open issue, looked up with gh. Before
+# all of that, .agents/skills/ must mirror .claude/skills/ exactly
+# (scripts/sync-skills.sh). Exits non-zero if any gate fails.
 
 set -uo pipefail
 
@@ -28,6 +29,16 @@ case "${1:-}" in
 esac
 
 failed=()
+
+# --- Skills mirror -----------------------------------------------------------
+
+if $fix; then
+	echo "== Skills mirror (sync)" >&2
+	"$root/scripts/sync-skills.sh" || failed+=("skills mirror")
+else
+	echo "== Skills mirror" >&2
+	"$root/scripts/sync-skills.sh" --check || failed+=("skills mirror")
+fi
 
 # --- Godot -------------------------------------------------------------------
 
@@ -47,7 +58,7 @@ while IFS= read -r script; do
 	scripts+=("$script")
 done < <(
 	find . \( -path ./addons -o -path ./unity -o -path ./prototypes -o -path ./.godot \
-		-o -path ./.tools -o -path ./.git -o -path ./.claude \) -prune \
+		-o -path ./.tools -o -path ./.git -o -path ./.claude -o -path ./.agents \) -prune \
 		-o -type f -name "*.gd" -print | sed 's|^\./||' | sort
 )
 if [ "${#scripts[@]}" -eq 0 ]; then
