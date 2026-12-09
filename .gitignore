@@ -103,3 +103,6 @@ InitTestScene*.unity
 # Local env files (wizards, scripts); never committed
 .env
 .env.*
+
+# Python bytecode from scripts/
+__pycache__/

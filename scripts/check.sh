@@ -169,10 +169,11 @@ if [ "${#tests[@]}" -gt 0 ]; then
 			continue
 		fi
 		issue="${BASH_REMATCH[1]}"
-		if ! state="$(gh issue view "$issue" --json state --jq .state)"; then
+		# REST, not `gh issue view`: cloud sessions' proxy refuses GraphQL.
+		if ! state="$(gh api "repos/snackpackgames/Rubbley/issues/$issue" --jq .state)"; then
 			echo "$location: can't look up issue #$issue with gh" >&2
 			skip_failed=true
-		elif [ "$state" != "OPEN" ]; then
+		elif [ "$state" != "open" ]; then
 			echo "$location: quarantine issue #$issue is closed" >&2
 			skip_failed=true
 		fi
