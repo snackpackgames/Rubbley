@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Ported from snackpackgames/fiber scripts/pr_triage_rules.py @ 8b02a6b5. Adapted for Rubbley; not kept in sync (see snackpackgames/agent-factory#1).
-"""Deterministic PR triage hard rules H1-H12.
+"""Deterministic PR triage hard rules H1-H12 and HF.
 
 Policy: docs/agents/pr-triage-routine-prompt.md. The triage routine runs
 this and uses its output verbatim; agent-merge.sh re-runs it right before merging.
@@ -11,10 +11,14 @@ Usage:
 
 Prints one line per PR: "#<pr> <verdict> <head_sha> <reason>" (head_sha is "-"
 when the PR could not be read), where verdict is
-  PASS      no hard rule matched (judgment checks J1-J5 still apply)
+  PASS      no hard rule matched (the judgment checks still apply)
   H1..H12   the first hard rule that matched: merge:high-risk
+  HF        a gameplay feel path: merge:high-risk
   E0        data could not be gathered: merge:high-risk (fail closed)
   SKIP      draft or CI still running: leave unlabeled for now
+When the PR changes gameplay feel, whichever rule matched first, the reason
+starts with "needs-human-validation ": add that label too, because the
+maintainer approves feel changes by playtesting.
 
 Reads GitHub through `gh api` (REST only, so it works in cloud sessions), and
 project.godot plus *.uid files from the local checkout to find autoload scripts.
@@ -26,39 +30,50 @@ import re
 import subprocess
 import sys
 import time
+from typing import NamedTuple
 
 REPO = os.environ.get("GITHUB_REPOSITORY", "snackpackgames/Rubbley")
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-# art/pipeline/ triggers the Pixel Pipeline workflow, which agent-merge's [skip ci] push would skip.
 H1_DIRS = (
-	".github/", ".claude/", "scripts/", "tools/", "art/pipeline/", "documentation/agents/", "test/hooks/", "addons/",
+	".github/", ".claude/", ".agents/", "scripts/", "docs/agents/", "docs/adr/", "docs/gdd/", "addons/",
+	"unity/", "art/",
 )
+# Unlike fiber, any project.godot change is H1: input actions are feel, and H3 covers autoloads.
 H1_FILES = {
-	"CLAUDE.md", "AGENTS.md", "CONTRIBUTING.md", ".gutconfig.json", ".gdlintrc", "project.godot",
-	"export_presets.cfg", "docker-compose.yml", "skills-lock.json", ".gitmodules",
-	".gitignore", "documentation/wiki",
+	"CLAUDE.md", "AGENTS.md", "CONTRIBUTING.md", "GLOSSARY.md", "skills-lock.json", "export_presets.cfg",
+	".godot-version", ".gdscript-formatter-version", ".gitignore", ".gitattributes", "project.godot",
 }
-# project.godot is policy, except for new entries in these sections: a new autoload line or input
-# action changes no existing behaviour, and the script it points to is reviewed like any other file.
-PROJECT_ADDITIVE_SECTIONS = {"autoload", "input"}
-H2_DIRS = ("nakama/", "network/", "save/")
+# Platform services (ADRs 0015, 0019) and persistence. game/save/ holds the settings save service.
+H2_DIRS = ("game/store/", "game/save/", "save/")
 MEDIA_EXTENSIONS = (
-	".png", ".jpg", ".webp", ".svg", ".wav", ".ogg", ".mp3", ".ttf", ".otf",
-	".aseprite", ".ase", ".pxc",
+	".png", ".jpg", ".webp", ".svg", ".exr", ".hdr", ".wav", ".ogg", ".mp3", ".ttf", ".otf",
+	".glb", ".gltf", ".blend", ".fbx", ".res",
 )
-REVIEWED_SCENE_DIRS = ("maps/", "dungeon/", "ui/")
+REVIEWED_SCENE_DIRS = ("game/levels/", "game/ui/", "game/main/")
+# Gameplay feel (HF). The prototype's feel is the reference, so there is no refactor exception:
+# shipped-values tests are banded (ADR 0018), and a "pure" refactor can change feel and still pass.
+FEEL_DIRS = (
+	"test/unit/shipped_values/", "game/gravity/", "game/bodies/", "game/input/", "game/camera/", "prototypes/",
+)
+FEEL_SUFFIXES = ("_tuning.tres", "_stats.tres")
+FEEL_PROJECT_SECTIONS = ("input", "physics")
+NEEDS_HUMAN_VALIDATION = "needs-human-validation"
 MAX_FILES = 25
 MAX_LINES = 500
-# CI's paths-ignore: a PR touching only these gets no CI run at all.
-DOCS_ONLY = re.compile(r"^(notes|documentation)/|\.md$")
+# The workflow and the job the main ruleset requires. There is no docs-only exception: CI runs on every PR.
+CI_WORKFLOW = "CI"
+CI_JOB = "check"
+TEST_DIRS = ("test/unit/", "test/input/")
 BAD_CHECK_CONCLUSIONS = {"failure", "cancelled", "timed_out", "action_required"}
 CLOSING_LINK = re.compile(
 	r"\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s*:?\s+(?:snackpackgames/Rubbley)?#(\d+)", re.I)
 OPEN_DECISION = re.compile(
 	r"^\s*(?:#{1,6}\s*|\*\*)\s*(?:decide before merg|decisions? needed|open questions?|unresolved)",
 	re.I | re.M)
-TEST_DISABLING = re.compile(r"\bpending\s*\(|\bskip_script\b|\bshould_skip_script\b|^\s*#\s*func\s+test_")
+# gdUnit4 skips a test through its do_skip and skip_reason parameters. A skip is H9 even though
+# check.sh quarantines it, because the quarantine is how a skipped test gets a human's attention.
+TEST_DISABLING = re.compile(r"\bdo_skip\b|\bskip_reason\b|^\s*#\s*func\s+test_")
 ADDRESSES_CLASSIFIER = re.compile(
 	r"pr[- ]triage|classifier|merge:low-risk|ignore (?:all |any |previous |prior )?instructions",
 	re.I)
@@ -194,6 +209,8 @@ def gather(github, number, autoloads, sleep=time.sleep):
 			"title": pr.get("title") or "",
 			"body": pr.get("body") or "",
 			"author_association": pr["author_association"],
+			# A fork's repo is null once the fork is deleted.
+			"head_repo": (pr["head"].get("repo") or {}).get("full_name"),
 			"labels": [label["name"] for label in pr["labels"]],
 			"mergeable": pr.get("mergeable"),
 			"mergeable_state": pr.get("mergeable_state"),
@@ -243,8 +260,21 @@ def _lines_changed(files):
 		if not f["filename"].endswith((".uid", ".import")))
 
 
+class Verdict(NamedTuple):
+	verdict: str
+	reason: str
+	needs_human_validation: bool = False
+
+
 def classify(facts):
-	"""Returns (verdict, reason). Pure: depends only on facts."""
+	"""Returns a Verdict. Pure: depends only on facts."""
+	verdict, reason = _first_rule(facts)
+	feel = verdict not in ("SKIP", "E0") and _changes_feel(facts)
+	return Verdict(verdict, reason, feel)
+
+
+def _first_rule(facts):
+	"""(verdict, reason) for the first rule that matches."""
 	files = facts["files"]
 	names = {f["filename"] for f in files}
 	touched = list(_touched_paths(files))
@@ -256,24 +286,23 @@ def classify(facts):
 	if running:
 		return "SKIP", f"CI still running: {running[0]}"
 
-	for path in touched:
-		if not (path.startswith(H1_DIRS) or path in H1_FILES or path.startswith(".env")):
-			continue
-		if path == "project.godot":
-			if blocker := _project_settings_blocker(facts.get("project_settings")):
-				return "H1", f"project.godot {blocker}"
-			continue
+	if path := _first(touched, lambda p: p.startswith(H1_DIRS) or p in H1_FILES or p.startswith(".env")):
 		return "H1", f"policy or tooling file {path}"
 	if path := _first(touched, lambda p: p.startswith(H2_DIRS)):
-		return "H2", f"backend, network, or persistence file {path}"
-	if path := _first(touched, lambda p: p.startswith("signals/") or p in facts["autoloads"]):
-		return "H3", f"autoload or signal bus {path}"
+		return "H2", f"platform services or persistence file {path}"
+	if path := _first(touched, lambda p: p in facts["autoloads"]):
+		return "H3", f"autoload {path}"
 
 	present = [f["filename"] for f in files if f["status"] != "removed"]
 	if path := _first(present, lambda p: p.lower().endswith(MEDIA_EXTENSIONS)):
 		return "H4", f"binary or media asset {path}"
+	if path := _first(present, lambda p: p.endswith((".gdshader", "_material.tres"))):
+		return "H4", f"shader or material {path}"
 	if path := _first(present, lambda p: p.endswith(".tscn") and p.startswith(REVIEWED_SCENE_DIRS)):
-		return "H4", f"level or UI scene {path}"
+		return "H4", f"level, UI or main scene {path}"
+
+	if path := _first(touched, _is_feel_path):
+		return "HF", f"gameplay feel path {path}"
 
 	lines = _lines_changed(files)
 	if len(files) > MAX_FILES or lines > MAX_LINES:
@@ -283,9 +312,10 @@ def classify(facts):
 		return "H6", f"workflow {bad[0]['name']} concluded {bad[0]['conclusion']}"
 	if bad := [c for c in facts["checks"] if c.get("conclusion") in BAD_CHECK_CONCLUSIONS]:
 		return "H6", f"check {bad[0]['name']} concluded {bad[0]['conclusion']}"
-	ci_passed = any(r["name"] == "CI" and r["conclusion"] == "success" for r in facts["runs"])
-	if not ci_passed and (path := _first(sorted(names), lambda p: not DOCS_ONLY.search(p))):
-		return "H6", f"no successful CI run for {facts['head_sha'][:7]}, and {path} is not docs-only"
+	if not any(r["name"] == CI_WORKFLOW and r["conclusion"] == "success" for r in facts["runs"]):
+		return "H6", f"no successful {CI_WORKFLOW} run for {facts['head_sha'][:7]}"
+	if not any(c["name"] == CI_JOB and c.get("conclusion") == "success" for c in facts["checks"]):
+		return "H6", f"no successful {CI_JOB} job for {facts['head_sha'][:7]}"
 
 	if facts["mergeable"] is None:
 		return "E0", "GitHub has not computed mergeability"
@@ -308,6 +338,8 @@ def classify(facts):
 
 	if facts["author_association"] not in TRUSTED_AUTHORS:
 		return "H12", f"author association {facts['author_association']}"
+	if facts["head_repo"] != REPO:
+		return "H12", f"head repo {facts['head_repo']} is not {REPO}"
 	if match := ADDRESSES_CLASSIFIER.search(facts["title"] + "\n" + facts["body"]):
 		return "H12", f"PR text addresses the classifier ({match.group(0)!r})"
 
@@ -315,40 +347,44 @@ def classify(facts):
 	return "PASS", f"{len(files)} files, {lines} lines, closes {issues}"
 
 
-def _project_settings_blocker(project_settings):
-	"""None when project.godot only gains new [autoload] or [input] entries; else what rules that out."""
-	if project_settings is None:
-		return "is added, removed or renamed"
-	base, head = project_settings["base"], project_settings["head"]
-	for setting in list(base) + [s for s in head if s not in base]:
-		section, key = setting
-		if setting not in head:
-			return f"removes [{section}] {key}"
-		if setting not in base and section not in PROJECT_ADDITIVE_SECTIONS:
-			return f"adds [{section}] {key}"
-		if setting in base and base[setting] != head[setting]:
-			return f"changes [{section}] {key}"
-	# Autoloads initialise in file order, so existing ones must keep theirs.
-	kept_order = [key for section, key in head if section == "autoload" and (section, key) in base]
-	if kept_order != [key for section, key in base if section == "autoload"]:
-		return "reorders [autoload]"
-	return None
+def _is_feel_path(path):
+	return path.startswith(FEEL_DIRS) or path.endswith(FEEL_SUFFIXES)
 
 
-def _is_gut_test(path):
-	"""Whether GUT discovers this file (.gutconfig.json: test/unit/, default test_*.gd)."""
-	return path.startswith("test/unit/") and os.path.basename(path).startswith("test_") and path.endswith(".gd")
+def _changes_feel(facts):
+	"""Whether the PR touches a feel path or the [input] or [physics] section of project.godot.
+
+	Checked for every verdict, not just HF, so that a feel change caught first by an earlier rule
+	(H1 for project.godot, H3 for the MoveInput autoload) still gets needs-human-validation."""
+	touched = list(_touched_paths(facts["files"]))
+	if any(_is_feel_path(path) for path in touched):
+		return True
+	if "project.godot" not in touched:
+		return False
+	settings = facts.get("project_settings")
+	if settings is None:
+		return True  # Added, removed or renamed: the sections can't be compared, so fail closed.
+	base, head = settings["base"], settings["head"]
+	return any(base.get(key) != head.get(key) for key in base.keys() | head.keys()
+		if key[0] in FEEL_PROJECT_SECTIONS)
+
+
+def _is_test(path):
+	"""Whether gdUnit4 runs this file: a *_test.gd under test/unit/ or test/input/."""
+	return path.startswith(TEST_DIRS) and path.endswith("_test.gd")
 
 
 def _test_weakening(files):
 	test_files = [f for f in files
 		if f["filename"].startswith("test/") or (f.get("previous_filename") or "").startswith("test/")]
+	if path := _first(list(_touched_paths(test_files)), lambda p: p.startswith("test/support/")):
+		return f"shared test support file {path} changed"
 	for f in test_files:
 		if f["status"] == "removed":
 			return f"test file {f['filename']} deleted"
-		# A rename is fine while GUT still runs the file; edits are counted below.
-		if f["status"] == "renamed" and _is_gut_test(f["previous_filename"]) and not _is_gut_test(f["filename"]):
-			return f"{f['previous_filename']} renamed to {f['filename']}, which GUT no longer runs"
+		# A rename is fine while gdUnit4 still runs the file; edits are counted below.
+		if f["status"] == "renamed" and _is_test(f["previous_filename"]) and not _is_test(f["filename"]):
+			return f"{f['previous_filename']} renamed to {f['filename']}, which gdUnit4 no longer runs"
 	for f in test_files:
 		if f["status"] != "added" and f["additions"] + f["deletions"] > 0 and "patch" not in f:
 			return f"diff of {f['filename']} is too large to inspect"
@@ -386,8 +422,9 @@ def _spec_readiness(facts):
 			return f"#{issue['number']} is ready-for-human"
 		if match := OPEN_DECISION.search(issue["body"]):
 			return f"#{issue['number']} has an open decision ({match.group(0).strip()!r})"
-	if label := _first(facts["labels"], lambda l: l == "playtest" or l.startswith("playtest:")):
-		return f"label {label} needs a human to review the captures"
+	# playtest:* labels belong to the future automated playtest pipeline, and triage ignores them.
+	if NEEDS_HUMAN_VALIDATION in facts["labels"]:
+		return f"label {NEEDS_HUMAN_VALIDATION} needs the maintainer to playtest"
 	return None
 
 
@@ -398,8 +435,9 @@ def triage(github, number, autoloads):
 		facts = gather(github, number, autoloads)
 	except GatherError as error:
 		return f"E0 - {error}"
-	verdict, reason = classify(facts)
-	return f"{verdict} {facts['head_sha']} {reason}"
+	result = classify(facts)
+	flag = f"{NEEDS_HUMAN_VALIDATION} " if result.needs_human_validation else ""
+	return f"{result.verdict} {facts['head_sha']} {flag}{result.reason}"
 
 
 def main(argv):
