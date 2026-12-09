@@ -177,6 +177,33 @@ class ClassifyTest(unittest.TestCase):
 		self.assertVerdict(facts_adding(source_file("project.godot", status="renamed",
 			previous_filename="old/project.godot")), "H1", needs_human_validation=True)
 
+	def test_h1_project_godot_input_only_change_needs_human_validation(self):
+		cases = {
+			"changes an input binding": PROJECT_GODOT.replace('"deadzone": 0.2', '"deadzone": 0.3'),
+			"adds an input action": PROJECT_GODOT.replace("[physics]",
+				'spin={\n"deadzone": 0.2,\n"events": []\n}\n\n[physics]'),
+			"removes an input action": PROJECT_GODOT.replace(PROJECT_GODOT[PROJECT_GODOT.index("attract={"):
+				PROJECT_GODOT.index("[physics]")], ""),
+		}
+		for name, head in cases.items():
+			with self.subTest(name):
+				reason = self.assertVerdict(self._settings_change(PROJECT_GODOT, head), "H1",
+					needs_human_validation=True)
+				self.assertIn("project.godot", reason)
+
+	def test_h1_project_godot_physics_change_needs_human_validation(self):
+		head = PROJECT_GODOT.replace("physics_ticks_per_second=60", "physics_ticks_per_second=120")
+		self.assertVerdict(self._settings_change(PROJECT_GODOT, head), "H1", needs_human_validation=True)
+
+	def test_h1_with_a_feel_path_needs_human_validation(self):
+		facts = facts_adding(source_file("scripts/test.sh", status="modified"),
+			source_file("game/camera/follow_camera.gd", status="modified"))
+		self.assertVerdict(facts, "H1", needs_human_validation=True)
+
+	def test_h3_feel_autoload_needs_human_validation(self):
+		facts = facts_adding(source_file("game/input/move_input.tscn", status="modified"))
+		self.assertVerdict(facts, "H3", needs_human_validation=True)
+
 	def test_h2_platform_and_persistence_paths(self):
 		for path in ("game/store/platform_services.gd", "game/save/save_settings.gd", "save/save_slot.gd"):
 			with self.subTest(path=path):
@@ -229,6 +256,30 @@ class ClassifyTest(unittest.TestCase):
 		facts = facts_adding(source_file("game/gravity/attractor.gd", status="modified"),
 			source_file("game/ui/hud.tscn", status="modified"))
 		self.assertVerdict(facts, "H4", needs_human_validation=True)
+
+	def test_hf_every_path_class(self):
+		for path in ("game/common/attract_tuning.tres", "game/levels/rock_stats.tres",
+				"test/unit/shipped_values/attract_values_test.gd", "game/gravity/repel.gd", "game/bodies/rock.gd",
+				"game/input/touch_gesture.gd", "game/camera/follow_camera.gd", "prototypes/spin/spin.gd"):
+			with self.subTest(path=path):
+				facts = facts_adding(source_file(path, status="modified"))
+				self.assertVerdict(facts, "HF", needs_human_validation=True)
+
+	def test_hf_has_no_refactor_exception(self):
+		facts = facts_adding(source_file("game/common/orbit.gd", status="renamed", additions=0, deletions=0,
+			previous_filename="game/gravity/orbit.gd"))
+		self.assertVerdict(facts, "HF", needs_human_validation=True)
+
+	def test_hf_deleting_a_feel_file(self):
+		facts = facts_adding(source_file("game/bodies/old_rock.gd", status="removed", additions=0, deletions=5))
+		self.assertVerdict(facts, "HF", needs_human_validation=True)
+
+	def test_hf_does_not_match_lookalike_paths(self):
+		facts = facts_adding(source_file("game/common/gravity_icon.gd"), source_file("game/common/gravity_icon.gd.uid"),
+			source_file("game/common/tuning_notes.tres"), source_file("test/unit/game/common/shipped_values_test.gd",
+				patch="@@ -0,0 +1 @@\n+\tassert_bool(true).is_true()"),
+			source_file("test/unit/game/common/shipped_values_test.gd.uid"))
+		self.assertVerdict(facts, "PASS", needs_human_validation=False)
 
 	# H5: size
 
@@ -360,6 +411,25 @@ class ClassifyTest(unittest.TestCase):
 		self.assertVerdict(facts_adding(source_file("test/unit/game/common/hit_test.gd", status="modified",
 			patch=patch)), "PASS")
 
+	def test_h9_do_skip_and_skip_reason(self):
+		for line in ("+func test_pool(do_skip := true) -> void:",
+				"+func test_pool(skip_reason := \"flaky on CI\") -> void:",
+				"+func test_pool(do_skip := OS.has_feature(\"web\"), skip_reason := \"no web\") -> void:"):
+			with self.subTest(line=line):
+				patch = "@@ -1 +1,2 @@\n" + line
+				self.assertVerdict(facts_adding(source_file("test/input/touch_smoke_test.gd", status="modified",
+					patch=patch)), "H9")
+
+	def test_h9_any_change_under_test_support(self):
+		for entry in (
+				source_file("test/support/simulation_test_suite.gd", status="modified",
+					patch="@@ -1 +1,2 @@\n+\t# clearer comment"),
+				source_file("test/support/helpers.gd"),
+				source_file("game/common/old_suite.gd", status="renamed", additions=0, deletions=0, patch="",
+					previous_filename="test/support/old_suite.gd")):
+			with self.subTest(path=entry["filename"]):
+				self.assertVerdict(facts_adding(entry), "H9")
+
 	def test_h9_uninspectable_test_diff(self):
 		facts = facts_adding({"filename": "test/unit/game/common/hit_test.gd", "status": "modified",
 			"additions": 3, "deletions": 3})
@@ -425,6 +495,12 @@ class ClassifyTest(unittest.TestCase):
 			with self.subTest(body=body):
 				self.assertVerdict(facts_with(body=body), "H12")
 
+	def test_h12_fork_head_from_owner(self):
+		self.assertVerdict(facts_with(author_association="OWNER", head_repo="contributor/Rubbley"), "H12")
+
+	def test_h12_deleted_fork(self):
+		self.assertVerdict(facts_with(head_repo=None), "H12")
+
 
 class FakeGitHub:
 	def __init__(self, responses):
@@ -471,6 +547,19 @@ class GatherTest(unittest.TestCase):
 	def test_gathers_a_passing_pr(self):
 		github = FakeGitHub(standard_responses([pr_payload()]))
 		self.assertEqual(rules.triage(github, 1, set()).split()[:2], ["PASS", SHA])
+
+	def test_feel_change_puts_the_label_first_in_the_reason(self):
+		responses = standard_responses([pr_payload()])
+		responses[f"repos/{rules.REPO}/pulls/1/files"] = passing_facts()["files"] + [
+			source_file("game/gravity/attractor.gd", status="modified")]
+		line = rules.triage(FakeGitHub(responses), 1, set())
+		self.assertEqual(line.split()[:3], ["HF", SHA, "needs-human-validation"])
+
+	def test_gathers_the_head_repo(self):
+		payload = pr_payload()
+		payload["head"]["repo"] = None
+		facts = rules.gather(FakeGitHub(standard_responses([payload])), 1, set())
+		self.assertIsNone(facts["head_repo"])
 
 	def test_retries_unknown_mergeability_once(self):
 		sleeps = []
