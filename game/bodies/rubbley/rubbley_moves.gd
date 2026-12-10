@@ -49,7 +49,10 @@ var _gravity_well: GravityWell
 # Registers Rubbley as the one a controller aims around.
 func _enter_tree() -> void:
 	if MoveInputService.instance != null:
-		MoveInputService.instance.register_rubbley(gravity_body.body)
+		MoveInputService.instance.register_rubbley(
+			gravity_body.body,
+			collider.shape as SphereShape3D,
+		)
 
 
 func _ready() -> void:
@@ -74,6 +77,8 @@ func _physics_process(delta: float) -> void:
 			# Released, or idle after a release missed while the tree was paused.
 			_end_attract()
 	_drain_attract(delta)
+	if frame.well_placed:
+		_try_place_gravity_well(frame.aim)
 	if frame.repel_fired:
 		_repel(frame.aim, frame.aim_hit_radius_m)
 	if frame.spin_fired:
@@ -111,12 +116,8 @@ func _start_attract(aim: Vector3, hit_radius_m: float, needs_body: bool) -> void
 				stats.attract_celestial_multiplier
 			)
 		AimTarget.Kind.EMPTY_SPACE:
-			if needs_body:
-				return
-			if live_stats.stamina.spend(stats.gravity_well_cost):
-				_place_gravity_well(aim)
-			else:
-				move_refused.emit()
+			if not needs_body:
+				_try_place_gravity_well(aim)
 
 
 # Drains Stamina for a held Attract on self or on a body, ending it once Stamina is gone.
@@ -254,6 +255,14 @@ func _end_attract() -> void:
 			if not is_instance_valid(other):
 				gravity_body.pair_multipliers.erase(other)
 	_attract_target = null
+
+
+# Places a Gravity Well at [param aim] if Rubbley can afford it, else refuses.
+func _try_place_gravity_well(aim: Vector3) -> void:
+	if live_stats.stamina.spend(live_stats.effective.gravity_well_cost):
+		_place_gravity_well(aim)
+	else:
+		move_refused.emit()
 
 
 func _place_gravity_well(aim: Vector3) -> void:

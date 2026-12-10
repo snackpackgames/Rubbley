@@ -20,6 +20,9 @@ var attract := Attract.IDLE
 ## Whether the Attract pressed this tick must land on Rubbley or a glowing body: on
 ## empty space it does nothing, so a touch long press never places a Gravity Well.
 var attract_needs_body := false
+## Whether a Gravity Well was placed at [member aim] since the last tick, whatever is
+## under it: a touch pinch-in. Several placements fire once.
+var well_placed := false
 ## Whether Repel was pressed since the last tick. Several presses fire once.
 var repel_fired := false
 ## Whether Spin was pressed since the last tick. Several presses fire once.

@@ -51,17 +51,33 @@ func test_a_press_that_needs_a_body_says_so_when_pressed() -> void:
 	assert_bool(_tick().attract_needs_body).is_false()
 
 
-## Several Repel or Spin presses within one tick fire once, on that tick only.
+## Several Repel or Spin presses or Gravity Well placements within one tick fire once,
+## on that tick only, and a placement holds no Attract.
 func test_one_shots_fire_once_per_tick() -> void:
 	_latch.fire_repel()
 	_latch.fire_repel()
 	_latch.fire_spin()
+	_latch.place_well()
+	_latch.place_well()
 	var frame := _tick()
 	assert_bool(frame.repel_fired).is_true()
 	assert_bool(frame.spin_fired).is_true()
+	assert_bool(frame.well_placed).is_true()
+	assert_int(frame.attract).is_equal(MoveInputFrame.Attract.IDLE)
 	frame = _tick()
 	assert_bool(frame.repel_fired).is_false()
 	assert_bool(frame.spin_fired).is_false()
+	assert_bool(frame.well_placed).is_false()
+
+
+## A Gravity Well placed while Attract is held leaves the Attract held.
+func test_a_well_placement_leaves_a_held_attract_alone() -> void:
+	_latch.press_attract(true)
+	_tick()
+	_latch.place_well()
+	var frame := _tick()
+	assert_bool(frame.well_placed).is_true()
+	assert_int(frame.attract).is_equal(MoveInputFrame.Attract.HELD)
 
 
 ## The frame carries the aim and the Nudge it was given.

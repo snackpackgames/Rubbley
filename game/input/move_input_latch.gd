@@ -2,8 +2,9 @@ class_name MoveInputLatch
 extends RefCounted
 ## Latches move edges between physics ticks into one [MoveInputFrame] per tick (ADR 0013).
 ## A press and release inside one tick shows as pressed on that tick and released on the
-## next, so a held Attract lasts at least one tick. Several Repel or Spin presses within
-## one tick fire once. After an interruption, input is swallowed until nothing is held.
+## next, so a held Attract lasts at least one tick. Several Repel or Spin presses, or
+## Gravity Well placements, within one tick fire once. After an interruption, input is
+## swallowed until nothing is held.
 
 # Whether the Attract input is down right now.
 var _attract_down := false
@@ -14,6 +15,7 @@ var _attract_released := false
 var _attract_needs_body := false
 # Whether the frames report Attract as pressed or held.
 var _attracting := false
+var _well_pending := false
 var _repel_pending := false
 var _spin_pending := false
 var _swallowing := false
@@ -35,6 +37,12 @@ func release_attract() -> void:
 	_attract_released = true
 
 
+## Records a Gravity Well placement.
+func place_well() -> void:
+	if not _swallowing:
+		_well_pending = true
+
+
 ## Records a Repel press.
 func fire_repel() -> void:
 	if not _swallowing:
@@ -53,6 +61,7 @@ func interrupt() -> void:
 	_attract_down = false
 	_attract_pressed = false
 	_attract_released = _attracting
+	_well_pending = false
 	_repel_pending = false
 	_spin_pending = false
 	_swallowing = true
@@ -67,8 +76,10 @@ func tick(aim: Vector3, nudge: Vector2, anything_held: bool) -> MoveInputFrame:
 	frame.attract = _attract_edge()
 	if frame.attract == MoveInputFrame.Attract.PRESSED:
 		frame.attract_needs_body = _attract_needs_body
+	frame.well_placed = _well_pending
 	frame.repel_fired = _repel_pending
 	frame.spin_fired = _spin_pending
+	_well_pending = false
 	_repel_pending = false
 	_spin_pending = false
 	if _swallowing and not anything_held:
