@@ -13,7 +13,7 @@ How the routine decides whether a plan is gameplay, and what a gameplay plan mus
 ## The prompt
 
 ```text
-Read CLAUDE.md at the repo root first for full project context (this is a Godot 4.7 / GDScript project called Rubbley). Issues are tracked in GitHub Issues on this repo (snackpackgames/Rubbley) via the gh CLI — see docs/agents/issue-tracker.md and docs/agents/triage-labels.md for the triage label conventions (needs-triage, needs-info, ready-for-agent, ready-for-human, wontfix).
+Read AGENTS.md at the repo root first for full project context and conventions (this is a Godot 4.7 / GDScript project called Rubbley). Issues are tracked in GitHub Issues on this repo (snackpackgames/Rubbley) via the gh CLI — see docs/agents/issue-tracker.md and docs/agents/triage-labels.md for the triage label conventions (needs-triage, needs-info, ready-for-agent, ready-for-human, wontfix).
 
 You are running in a cloud session, which cannot use GitHub's GraphQL API. Use `gh api` REST calls, not `gh issue`/`gh pr edit` porcelain, for every tracker read and write below. `gh pr create` is not GraphQL-backed and is fine to use.
 
@@ -84,7 +84,7 @@ Your task:
 5. Implement on a new branch (naming convention: see CONTRIBUTING.md → Branches;
    topic-prefixed with the issue number, e.g. feat/<n>-short-slug, never an
    auto-generated codename branch). Follow existing code conventions,
-   CLAUDE.md, the ADRs in docs/adr/ and docs/agents/gdscript-style.md.
+   AGENTS.md, the ADRs in docs/adr/ and docs/agents/gdscript-style.md.
 
 6. Set up Godot with `source scripts/env.sh --install`. After adding a scene,
    script or class_name, run `bash scripts/import.sh` and commit every new
