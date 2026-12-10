@@ -40,6 +40,17 @@ func test_a_re_press_inside_one_tick_starts_a_new_attract() -> void:
 	assert_int(_tick().attract).is_equal(MoveInputFrame.Attract.PRESSED)
 
 
+## A press that needs a body says so on its pressed tick only; a plain press doesn't.
+func test_a_press_that_needs_a_body_says_so_when_pressed() -> void:
+	_latch.press_attract(true)
+	assert_bool(_tick().attract_needs_body).is_true()
+	assert_bool(_tick().attract_needs_body).is_false()
+	_latch.release_attract()
+	_tick()
+	_latch.press_attract()
+	assert_bool(_tick().attract_needs_body).is_false()
+
+
 ## Several Repel or Spin presses within one tick fire once, on that tick only.
 func test_one_shots_fire_once_per_tick() -> void:
 	_latch.fire_repel()

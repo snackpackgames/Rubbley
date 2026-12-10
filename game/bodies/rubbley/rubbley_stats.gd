@@ -79,7 +79,7 @@ enum Stat {
 ## stopped against Drift for a while after it ends (ADR 0018).
 @export_range(0.0, 200.0, 0.1, "or_greater") var gravity_well_strength_m_per_s2 := 50.0
 ## How far a Gravity Well reaches, in metres.
-@export_range(0.1, 100.0, 0.1, "or_greater") var gravity_well_radius_m := 24.0
+@export_range(0.1, 100.0, 0.1, "or_greater") var gravity_well_radius_m := 20.0
 ## How long a Gravity Well pulls at full strength, in seconds.
 @export_range(0.1, 30.0, 0.1, "or_greater") var gravity_well_duration_s := 3.0
 ## How long a Gravity Well's pull then takes to fade to nothing, in seconds.

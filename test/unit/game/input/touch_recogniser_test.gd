@@ -1,6 +1,7 @@
 extends GdUnitTestSuite
 ## The touch gestures Move Input recognises (ADRs 0012, 0013): a one-finger swipe is Spin,
-## a pinch-in is Attract, a pinch-out is Repel and a two-finger drag is Nudge. Positions
+## a pinch-in or a long press is Attract, a pinch-out is Repel and a two-finger drag is
+## Nudge. Positions
 ## are in pixels with half the screen's short side at 100 px, so tuning fractions read
 ## as hundredths of a pixel distance.
 
@@ -28,6 +29,8 @@ func before_test() -> void:
 	_tuning.pinch_distance = 0.08
 	_tuning.nudge_distance = 0.08
 	_tuning.nudge_full_drag = 0.4
+	_tuning.long_press_s = 0.35
+	_tuning.long_press_slop = 0.05
 	_recogniser = TouchRecogniser.new(_tuning)
 	_recogniser.unit_px = UNIT_PX
 	_recogniser.spin_swiped.connect(
@@ -45,6 +48,14 @@ func before_test() -> void:
 	_recogniser.pinch_released.connect(
 		func() -> void:
 			_heard.append([&"released"]),
+	)
+	_recogniser.long_pressed.connect(
+		func(at: Vector2) -> void:
+			_heard.append([&"long", at]),
+	)
+	_recogniser.long_press_released.connect(
+		func() -> void:
+			_heard.append([&"long_released"]),
 	)
 
 
@@ -214,6 +225,68 @@ func test_drop_ignores_every_finger_until_it_lifts() -> void:
 	assert_bool(down_after_drop).is_true()
 	assert_bool(_recogniser.is_anything_down()).is_false()
 	assert_bool(_recogniser.is_pinching_in()).is_false()
+
+
+## A finger resting for the long-press time Attracts where it went down, once, until it
+## lifts; before that time it does nothing.
+func test_a_long_press_attracts_where_it_went_down_until_it_lifts() -> void:
+	_recogniser.press(0, Vector2(100, 100), 0.0)
+	_recogniser.advance(0.3)
+	assert_array(_heard).is_empty()
+	_recogniser.advance(0.35)
+	_recogniser.advance(1.0)
+	assert_array(_heard).contains_exactly([[&"long", Vector2(100, 100)]])
+	assert_bool(_recogniser.is_long_pressing()).is_true()
+	assert_vector(_recogniser.long_press_point()).is_equal(Vector2(100, 100))
+	_recogniser.release(0)
+	assert_array(_names()).contains_exactly([&"long", &"long_released"])
+	assert_bool(_recogniser.is_long_pressing()).is_false()
+
+
+## A finger may drift inside the slop and still long-press, and once long-pressing it
+## neither swipes nor moves its aim.
+func test_a_long_press_forgives_drift_and_then_stays_put() -> void:
+	_recogniser.press(0, Vector2(100, 100), 0.0)
+	_recogniser.drag(0, Vector2(104, 100), 0.2)
+	_recogniser.advance(0.4)
+	_swipe(0, Vector2(104, 100), Vector2(300, 100), 0.4, 0.1)
+	assert_array(_heard).contains_exactly([[&"long", Vector2(100, 100)]])
+	assert_vector(_recogniser.long_press_point()).is_equal(Vector2(100, 100))
+
+
+## A finger that wanders past the slop never long-presses, even if it comes back to rest.
+func test_a_wandering_finger_does_not_long_press() -> void:
+	_recogniser.press(0, Vector2(100, 100), 0.0)
+	_recogniser.drag(0, Vector2(110, 100), 0.1)
+	_recogniser.drag(0, Vector2(100, 100), 0.2)
+	_recogniser.advance(1.0)
+	assert_array(_heard).is_empty()
+
+
+## Two fingers paired as a pinch never long-press, however long they rest.
+func test_paired_fingers_do_not_long_press() -> void:
+	_two_fingers_down(Vector2(100, 200), Vector2(300, 200))
+	_recogniser.advance(2.0)
+	assert_array(_heard).is_empty()
+
+
+## Only one long press holds at a time: a second resting finger does nothing.
+func test_only_one_finger_long_presses_at_a_time() -> void:
+	_recogniser.press(0, Vector2(100, 100), 0.0)
+	_recogniser.advance(0.4)
+	_recogniser.press(1, Vector2(300, 100), 0.5)
+	_recogniser.advance(1.0)
+	assert_array(_names()).contains_exactly([&"long"])
+
+
+## Dropping a long press emits nothing, and the finger is ignored until it lifts.
+func test_drop_ends_a_long_press_silently() -> void:
+	_recogniser.press(0, Vector2(100, 100), 0.0)
+	_recogniser.advance(0.4)
+	_recogniser.drop()
+	_recogniser.release(0)
+	assert_array(_names()).contains_exactly([&"long"])
+	assert_bool(_recogniser.is_long_pressing()).is_false()
 
 
 func _names() -> Array[StringName]:
