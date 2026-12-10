@@ -1,0 +1,97 @@
+# Ported from snackpackgames/fiber .github/workflows/pr-triage.yml @ 895d9e0b. Adapted for Rubbley; not kept in sync (see snackpackgames/agent-factory#1).
+name: pr-triage
+
+# Labels open PRs merge:low-risk / merge:high-risk, adds needs-human-validation to feel
+# changes, and posts the pr-triage status that agent-merge requires. Runs as the
+# snackpack-triage GitHub App. The prompt is read from docs/agents/pr-triage-routine-prompt.md
+# on main at run time, so editing that file (an H1 path, so always human-reviewed) is how
+# the prompt changes.
+
+on:
+  schedule:
+    # Twice a day, in the gaps between fiber's routines on the same Claude subscription
+    # (#180). See docs/agents/cloud-routines.md.
+    - cron: "30 10,19 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: pr-triage
+  cancel-in-progress: false
+
+# GITHUB_TOKEN only checks out main. Every GitHub write uses the triage App's token.
+permissions:
+  contents: read
+
+jobs:
+  triage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      # main, never PR code. The rules script reads project.godot and *.uid (rule H3).
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+
+      - name: Mint snackpack-triage token
+        id: app-token
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ secrets.TRIAGE_APP_ID }}
+          private-key: ${{ secrets.TRIAGE_APP_PRIVATE_KEY }}
+
+      - name: Read the prompt from the policy doc
+        id: prompt
+        run: |
+          python3 - <<'EOF' >> "$GITHUB_OUTPUT"
+          import re
+          doc = open("docs/agents/pr-triage-routine-prompt.md", encoding="utf-8").read()
+          match = re.search(r"^## The prompt\s+```text\n(.*?)\n```", doc, re.S | re.M)
+          if not match:
+              raise SystemExit("no ```text block under '## The prompt'")
+          print("text<<PR_TRIAGE_PROMPT_EOF")
+          print(match.group(1))
+          print("PR_TRIAGE_PROMPT_EOF")
+          EOF
+
+      # Run here rather than by Claude: across many PRs the script can take longer than
+      # Claude Code's 2-minute Bash limit, and a backgrounded command never reports back in
+      # a headless run. Failing here also stops the job before any model call.
+      - name: Run hard rules H1-H12 and HF
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: |
+          mkdir -p logs
+          python3 scripts/pr_triage_rules.py --all | tee logs/pr-triage-verdicts.txt
+          [ -s logs/pr-triage-verdicts.txt ] || { echo "::error::rules script produced no output"; exit 1; }
+
+      # The script marks a feel change by starting the reason with "needs-human-validation"
+      # (lines read "#<pr> <verdict> <head_sha> needs-human-validation <reason>"). Add that
+      # label here, without a model, so a feel change is flagged even if the Claude step
+      # fails. Add only: the maintainer removes it after playtesting (ADR 0021).
+      - name: Add needs-human-validation to feel changes
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: |
+          awk '$4 == "needs-human-validation" { sub(/^#/, "", $1); print $1 }' \
+            logs/pr-triage-verdicts.txt | while read -r pr; do
+            echo "#$pr changes gameplay feel: adding needs-human-validation"
+            gh api -X POST "repos/${GITHUB_REPOSITORY}/issues/${pr}/labels" \
+              -f 'labels[]=needs-human-validation' --silent \
+              || echo "::warning::could not add needs-human-validation to #$pr"
+          done
+
+      - name: Triage open PRs
+        uses: anthropics/claude-code-action@v1
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ steps.app-token.outputs.token }}
+          prompt: ${{ steps.prompt.outputs.text }}
+          # Fiber sets show_full_output here because its logs are private. Rubbley is public,
+          # so its Actions logs are too: the transcript stays out of them.
+          # Bash is limited to gh api, so text in a PR can't steer the classifier into
+          # running anything else on the runner.
+          claude_args: >-
+            --model claude-sonnet-5-5
+            --allowed-tools "Read,Glob,Grep,Bash(gh api:*)"
