@@ -26,7 +26,8 @@ Bindings for controller and keyboard are named actions in Godot's native `InputM
   - A second finger inside a short window cancels the swipe candidate and starts two-finger classification.
   - Repel fires, or Attract starts, at the moment of classification, not at lift. The aim (pinch centre) and the target are taken at that moment.
   - Attract ends when either pinch finger lifts. The remaining finger is ignored until it lifts too.
-  - Resting fingers that haven't crossed any threshold stay unclassified, with no timeout.
+  - A lone swipe candidate that rests within a small slop for the long-press time (at most half a second) is a long press. It starts Attract aimed where the finger went down, and lifting the finger ends it. It Attracts on Rubbley or a glowing body only: on empty space it does nothing, so a resting finger never places a Gravity Well. Only one long press holds at a time. *Added 2026-12-10: pinching on Rubbley was too hard once he shrank.*
+  - Other resting fingers that haven't crossed any threshold stay unclassified, with no timeout.
   - Any further finger is a swipe candidate only.
 - **Interruptions release everything.** A touch cancel, focus loss, controller disconnect, pause or open menu releases a held Attract, zeroes Nudge and drops recogniser state. Input is then swallowed until every finger, button and key has been released.
 - **Thresholds are tuning data.** These live in one input tuning resource, whose format follows the tuning-data decision:
@@ -34,6 +35,7 @@ Bindings for controller and keyboard are named actions in Godot's native `InputM
   - Swipe distance and speed
   - The second-finger window
   - The pinch-vs-Nudge thresholds
+  - The long-press time and slop
   - The stick deadzones
   - Controller aim: range, snap radius, full-tilt threshold, cone and reach, hysteresis, distance bias and release grace
 

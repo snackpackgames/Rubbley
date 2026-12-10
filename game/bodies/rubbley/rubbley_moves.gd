@@ -67,7 +67,7 @@ func _physics_process(delta: float) -> void:
 	match frame.attract:
 		MoveInputFrame.Attract.PRESSED:
 			_end_attract()
-			_start_attract(frame.aim, frame.aim_hit_radius_m)
+			_start_attract(frame.aim, frame.aim_hit_radius_m, frame.attract_needs_body)
 		MoveInputFrame.Attract.HELD:
 			pass
 		_:
@@ -95,7 +95,7 @@ func attract_target() -> Targetable:
 	return _attract_target if is_instance_valid(_attract_target) else null
 
 
-func _start_attract(aim: Vector3, hit_radius_m: float) -> void:
+func _start_attract(aim: Vector3, hit_radius_m: float, needs_body: bool) -> void:
 	var stats := live_stats.effective
 	var targetables := Targetable.all_in(get_tree())
 	var target := _target_under(aim, hit_radius_m, targetables)
@@ -111,6 +111,8 @@ func _start_attract(aim: Vector3, hit_radius_m: float) -> void:
 				stats.attract_celestial_multiplier
 			)
 		AimTarget.Kind.EMPTY_SPACE:
+			if needs_body:
+				return
 			if live_stats.stamina.spend(stats.gravity_well_cost):
 				_place_gravity_well(aim)
 			else:

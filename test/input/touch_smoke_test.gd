@@ -1,7 +1,8 @@
 extends SimulationTestSuite
 ## Touch end to end (ADRs 0012, 0013): real InputEvents through [method Input.parse_input_event]
 ## reach Move Input's frame. A pinch-in into empty space places a Gravity Well at the
-## pinch centre, a pinch-out fires Repel, a swipe fires Spin and a two-finger drag Nudges.
+## pinch centre, a long press on Rubbley Attracts on self, a pinch-out fires Repel, a swipe
+## fires Spin and a two-finger drag Nudges.
 
 const RUBBLEY_SCENE := preload("res://game/bodies/rubbley/rubbley.tscn")
 const RIG_SCENE := preload("res://game/camera/camera_rig.tscn")
@@ -71,6 +72,40 @@ func test_a_pinch_in_attracts_at_the_pinch_centre() -> void:
 			return node is GravityWell,
 	)
 	assert_int(wells.size()).is_equal(1)
+
+
+## A finger resting on Rubbley Attracts on self once it has rested the long-press time,
+## shows the reticle, and lifting it releases Attract.
+func test_a_long_press_on_rubbley_attracts_on_self() -> void:
+	var moves := _rubbley.get_node("Moves") as RubbleyMoves
+	var at := _rig.camera.unproject_position(_rubbley.global_position)
+	_touch(0, true, at)
+	var states := await _attract_states_for_wall_s(_long_press_s() + SETTLE_S)
+	var attracting := moves.is_attracting_self()
+	var reticle_shown := MoveInputService.instance.reticle.visible
+	_touch(0, false, at)
+	states.append_array(await _attract_states_over(SETTLE_S))
+
+	assert_array(states).contains([MoveInputFrame.Attract.PRESSED, MoveInputFrame.Attract.HELD])
+	assert_array(states).contains([MoveInputFrame.Attract.RELEASED])
+	assert_bool(attracting).is_true()
+	assert_bool(reticle_shown).is_true()
+	assert_bool(moves.is_attracting_self()).is_false()
+
+
+## A long press in empty space places no Gravity Well.
+func test_a_long_press_in_empty_space_places_no_well() -> void:
+	var at := _rig.camera.unproject_position(Vector3(6, 0, 3))
+	_touch(0, true, at)
+	await _attract_states_for_wall_s(_long_press_s() + SETTLE_S)
+	_touch(0, false, at)
+	await step_seconds(SETTLE_S)
+	var moves := _rubbley.get_node("Moves") as RubbleyMoves
+	var wells := moves.get_children().filter(
+		func(node: Node) -> bool:
+			return node is GravityWell,
+	)
+	assert_int(wells.size()).is_equal(0)
 
 
 ## A pinch-out fires one Repel, and never Attracts or shows the reticle.
@@ -189,6 +224,23 @@ func _attract_states_over(seconds: float) -> Array[MoveInputFrame.Attract]:
 		if states.is_empty() or states.back() != state:
 			states.append(state)
 	return states
+
+
+# Every distinct Attract state Move Input's frame showed over [param seconds] of wall
+# time, which a long press is timed on, in order.
+func _attract_states_for_wall_s(seconds: float) -> Array[MoveInputFrame.Attract]:
+	var states: Array[MoveInputFrame.Attract] = []
+	var until_us := Time.get_ticks_usec() + int(seconds * 1_000_000.0)
+	while Time.get_ticks_usec() < until_us:
+		await get_tree().physics_frame
+		var state := _frame().attract
+		if states.is_empty() or states.back() != state:
+			states.append(state)
+	return states
+
+
+func _long_press_s() -> float:
+	return MoveInputService.instance.tuning.long_press_s
 
 
 func _touch(index: int, pressed: bool, at: Vector2) -> void:

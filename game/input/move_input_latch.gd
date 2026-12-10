@@ -10,6 +10,8 @@ var _attract_down := false
 # Edges seen since the last tick.
 var _attract_pressed := false
 var _attract_released := false
+# Whether the latest Attract press must land on Rubbley or a glowing body.
+var _attract_needs_body := false
 # Whether the frames report Attract as pressed or held.
 var _attracting := false
 var _repel_pending := false
@@ -17,12 +19,14 @@ var _spin_pending := false
 var _swallowing := false
 
 
-## Records that the Attract input went down.
-func press_attract() -> void:
+## Records that the Attract input went down. With [param needs_body], the Attract does
+## nothing on empty space.
+func press_attract(needs_body := false) -> void:
 	if _swallowing:
 		return
 	_attract_down = true
 	_attract_pressed = true
+	_attract_needs_body = needs_body
 
 
 ## Records that the Attract input came up.
@@ -61,6 +65,8 @@ func tick(aim: Vector3, nudge: Vector2, anything_held: bool) -> MoveInputFrame:
 	var frame := MoveInputFrame.new()
 	frame.aim = aim
 	frame.attract = _attract_edge()
+	if frame.attract == MoveInputFrame.Attract.PRESSED:
+		frame.attract_needs_body = _attract_needs_body
 	frame.repel_fired = _repel_pending
 	frame.spin_fired = _spin_pending
 	_repel_pending = false

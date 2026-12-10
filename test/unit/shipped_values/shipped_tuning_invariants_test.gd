@@ -362,6 +362,16 @@ func _check_input_tuning(tuning: InputTuning, path: String) -> void:
 		tuning.nudge_full_drag,
 	)
 	assert_float(tuning.touch_hit_radius).override_failure_message(path).is_greater(0.0)
+	# A long press waits past the second-finger window, so a pinch pairs first, but no more
+	# than half a second, and its slop
+	# is under the swipe distance, so a long press never swipes.
+	assert_float(tuning.long_press_s).override_failure_message(path).is_greater(
+		tuning.second_finger_window_s,
+	)
+	assert_float(tuning.long_press_s).override_failure_message(path).is_less_equal(0.5)
+	assert_float(tuning.long_press_slop).override_failure_message(path).is_less(
+		tuning.swipe_distance,
+	)
 
 
 func _check_aim_cursor_tuning(tuning: AimCursorTuning, path: String) -> void:
