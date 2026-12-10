@@ -1,7 +1,8 @@
 # CI for PRs and main. Its check job is the required PR check (ADRs 0011 and
 # 0014): every GDScript quality gate and both test suites must pass before a PR
-# merges. It then uploads the web-playtest export as an artifact, so a reviewer
-# can play the PR.
+# merges. Those checks live in .github/actions/gate, so agent-merge can test a
+# merge batch exactly as CI tests a PR. The job then uploads the web-playtest
+# export as an artifact, so a reviewer can play the PR.
 #
 # On every merge to main the same check runs again, and its export is deployed
 # to GitHub Pages as the Playtest Build (ADR 0020). Each deploy replaces the
@@ -34,31 +35,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Read pinned Godot version
-        id: godot
-        run: echo "version=$(tr -d '[:space:]' < .godot-version)" >> "$GITHUB_OUTPUT"
-
-      - uses: chickensoft-games/setup-godot@v2
+      # The gate also puts the pinned Godot, with export templates, on PATH for
+      # the export below.
+      - uses: ./.github/actions/gate
         with:
-          version: ${{ steps.godot.outputs.version }}
-          use-dotnet: false
-          include-templates: true
-
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
-
-      - name: Script tests
-        run: python -m unittest discover -s scripts/tests
-
-      - name: Quality gates
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: scripts/check.sh
-
-      # The input suite needs a display server; Godot drops InputEvents under --headless.
-      - name: Tests
-        run: xvfb-run --auto-servernum scripts/test.sh
+          gh-token: ${{ github.token }}
 
       - name: Export web-playtest
         run: |

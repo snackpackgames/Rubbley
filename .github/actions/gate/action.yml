@@ -1,0 +1,48 @@
+# Ported from snackpackgames/fiber .github/actions/godot-tests/action.yml @ eebaca52. Adapted for Rubbley; not kept in sync (see snackpackgames/agent-factory#1).
+name: Gate
+description: >-
+  Every check a change must pass before it reaches main: the Python script
+  tests, scripts/check.sh's quality gates and both gdUnit4 suites. CI's check
+  job and agent-merge both run it, so a merge batch is tested exactly as a PR
+  is. Expects the repo checked out. Leaves the pinned Godot on PATH for later
+  steps.
+
+inputs:
+  gh-token:
+    description: >-
+      Token for gh. scripts/check.sh looks up each quarantined test's issue, so
+      it needs issues: read on this repo. Pass github.token.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Read pinned Godot version
+      id: godot
+      shell: bash
+      run: echo "version=$(tr -d '[:space:]' < .godot-version)" >> "$GITHUB_OUTPUT"
+
+    - uses: chickensoft-games/setup-godot@v2
+      with:
+        version: ${{ steps.godot.outputs.version }}
+        use-dotnet: false
+        include-templates: true
+
+    - uses: actions/setup-python@v7
+      with:
+        python-version: "3.12"
+
+    - name: Script tests
+      shell: bash
+      run: python -m unittest discover -s scripts/tests
+
+    - name: Quality gates
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.gh-token }}
+      run: scripts/check.sh
+
+    # The input suite needs a display server; Godot drops InputEvents under --headless.
+    - name: Tests
+      shell: bash
+      run: xvfb-run --auto-servernum scripts/test.sh
