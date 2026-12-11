@@ -44,6 +44,7 @@ Used by `/wayfinder`. The **map** is a single issue with **child** issues as tic
 - **Frontier query**: list the map's open children (`gh issue list --state open`, scoped to the map's sub-issues / task list), drop any with an open blocker (`issue_dependencies_summary.blocked_by > 0`, or an open issue in the `Blocked by` line) or an assignee; first in map order wins.
 - **Claim**: `gh issue edit <n> --add-assignee @me`, the session's first write.
 - **Resolve**: `gh issue comment <n> --body "<answer>"`, then `gh issue close <n>`, then append a context pointer (gist + link) to the map's Decisions-so-far.
+- **Research findings**: always a file, `docs/research/<slug>.md`, opening with `Researched YYYY-MM-DD for [ticket](link)`. It's written on a `research/<slug>` branch and merged through a docs-only PR, and the ticket gets one comment with the gist and a link to the file. A comment alone is never enough, even for a short answer. This overrides the vendored `/wayfinder` skill's throwaway, never-merged research branch ([Where research findings live in Rubbley](https://github.com/snackpackgames/Rubbley/issues/182)).
 
 ### Destination types and handoff
 
