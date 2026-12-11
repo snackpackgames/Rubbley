@@ -22,18 +22,19 @@ Bindings for controller and keyboard are named actions in Godot's native `InputM
 - **Move Input computes the aim; gameplay resolves the target.** Touch and mouse cast a ray from the screen through the camera onto y = 0, so the CameraRig registers itself with Move Input. A controller stick at rest aims at Rubbley. A tilted stick places an absolute cursor and runs the snap, full-tilt reach and R1/RB cycling against a targetable-bodies query that gameplay registers ([ADR 0012](0012-aim-decides-the-move.md)). Gameplay then decides what is under the point, the same way for every scheme.
 - **Every scheme is live at once.** Button inputs are OR'd. The scheme that last moved the aim owns the aim, the button prompts and whether a reticle or cursor is shown. Mouse-from-touch and touch-from-mouse emulation are both off in project settings.
 - **Touch fingers are allocated as follows:**
-  - The first finger down is a swipe candidate and fires Spin once it passes the swipe thresholds.
-  - A second finger inside a short window cancels the swipe candidate and starts two-finger classification.
+  - Spin is a rub on Rubbley: only a finger that goes down on him (within his radius plus a generous Rubbley touch radius, larger than the touch hit radius, which also decides whether a pinch is on him) is a swipe candidate, and it fires Spin once it passes the swipe thresholds. A finger down anywhere else can't Spin, so a pinch can't be read as a swipe.
+  - A second finger starts two-finger classification with the first. If the first finger is a swipe candidate, only inside a short window, and the pairing cancels its swipe. A first finger off Rubbley pairs whenever the second finger comes.
   - Repel fires, or Attract starts, at the moment of classification, not at lift. The aim (pinch centre) and the target are taken at that moment.
   - Attract ends when either pinch finger lifts. The remaining finger is ignored until it lifts too.
   - Resting fingers that haven't crossed any threshold stay unclassified, with no timeout.
-  - Any further finger is a swipe candidate only.
+  - Any further finger never pairs: on Rubbley it is a swipe candidate, elsewhere it is ignored.
 - **Interruptions release everything.** A touch cancel, focus loss, controller disconnect, pause or open menu releases a held Attract, zeroes Nudge and drops recogniser state. Input is then swallowed until every finger, button and key has been released.
 - **Thresholds are tuning data.** These live in one input tuning resource, whose format follows the tuning-data decision:
   - Trigger press points, with hysteresis
   - Swipe distance and speed
   - The second-finger window
   - The pinch-vs-Nudge thresholds
+  - The touch hit radius, and Rubbley's larger touch radius
   - The stick deadzones
   - Controller aim: range, snap radius, full-tilt threshold, cone and reach, hysteresis, distance bias and release grace
 

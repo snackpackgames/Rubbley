@@ -3,17 +3,18 @@ extends RefCounted
 ## Recognises the touch moves from timestamped touch events (ADRs 0012, 0013). Uses no
 ## Node and no [Input], so it runs headless.
 ## [br][br]
-## Fingers are allocated as ADR 0013 lays out. A finger going down is a swipe candidate,
-## and swipes a Spin once it moves far and fast enough. A second finger down within the
-## second-finger window of a swipe candidate pairs with it instead, while no pair is
-## active. The pair is classified once, early, and locked until lift: if the gap
-## between the fingers changes first it is a pinch, and if their midpoint moves first it
-## is a Nudge. A pinch-in starts Attract and a pinch-out fires Repel, both at the moment
-## of classification, aimed at the pinch centre. When either paired finger lifts, the
-## pair ends (and with it a pinch-in's Attract, or the Nudge), and the other finger is
-## ignored until it lifts too. Any finger down while a pair is active is a swipe
-## candidate only, so a third finger can Spin. A finger that crosses no threshold stays
-## unclassified, with no timeout.
+## Fingers are allocated as ADR 0013 lays out. Only a finger that goes down on Rubbley
+## can swipe a Spin, a rub on him, once it moves far and fast enough. A finger going down
+## anywhere else waits to pair. A second finger pairs with the most recent finger still
+## free to, while no pair is active: one on Rubbley only within the second-finger window,
+## one elsewhere at any time. The pair is classified once, early, and locked until
+## lift: if the gap between the fingers changes first it is a pinch, and if their
+## midpoint moves first it is a Nudge. A pinch-in starts Attract and a pinch-out fires
+## Repel, both at the moment of classification, aimed at the pinch centre. When either
+## paired finger lifts, the pair ends (and with it a pinch-in's Attract, or the Nudge),
+## and the other finger is ignored until it lifts too. A finger down while a pair is
+## active never pairs: a third finger on Rubbley can Spin, and one elsewhere is ignored.
+## A finger that crosses no threshold stays unclassified, with no timeout.
 
 ## A one-finger swipe crossed the swipe thresholds.
 signal spin_swiped
@@ -39,15 +40,19 @@ func _init(tuning: InputTuning) -> void:
 	_tuning = tuning
 
 
-## Records finger [param index] going down at [param position] at [param time_s].
-func press(index: int, position: Vector2, time_s: float) -> void:
+## Records finger [param index] going down at [param position] at [param time_s];
+## [param on_rubbley] is whether it went down on Rubbley, and so may rub a Spin.
+func press(index: int, position: Vector2, time_s: float, on_rubbley: bool) -> void:
 	var finger := Finger.new(position, time_s)
 	var partner := -1 if _pair != null else _partner_for(time_s)
 	_fingers[index] = finger
-	if partner >= 0:
-		_pair = Pair.new(partner, index, _fingers[partner].position, position)
-		_fingers[partner].role = Finger.Role.PAIRED
-		finger.role = Finger.Role.PAIRED
+	if partner < 0:
+		if not on_rubbley:
+			finger.role = Finger.Role.PAIR_CANDIDATE if _pair == null else Finger.Role.IGNORED
+		return
+	_pair = Pair.new(partner, index, _fingers[partner].position, position)
+	_fingers[partner].role = Finger.Role.PAIRED
+	finger.role = Finger.Role.PAIRED
 
 
 ## Records finger [param index] moving to [param position] at [param time_s].
@@ -123,17 +128,22 @@ func pinch_centre() -> Vector2:
 	return _pair.aim if is_pinching_in() else Vector2.ZERO
 
 
-# The most recent swipe candidate still inside the second-finger window at
-# [param time_s], or -1 if there is none.
+# The most recent finger free to pair at [param time_s], or -1 if there is none: a
+# swipe candidate inside the second-finger window, or a pair candidate.
 func _partner_for(time_s: float) -> int:
 	var partner := -1
 	var latest := -INF
 	for index: int in _fingers:
 		var finger := _fingers[index]
-		if finger.role != Finger.Role.SWIPE_CANDIDATE:
-			continue
 		var since := time_s - finger.down_s
-		if since <= _tuning.second_finger_window_s and finger.down_s > latest and since >= 0.0:
+		var free := (
+			finger.role == Finger.Role.PAIR_CANDIDATE
+			or (
+				finger.role == Finger.Role.SWIPE_CANDIDATE
+				and since <= _tuning.second_finger_window_s
+			)
+		)
+		if free and finger.down_s > latest and since >= 0.0:
 			partner = index
 			latest = finger.down_s
 	return partner
@@ -170,8 +180,10 @@ class Finger:
 
 	## What the finger is doing.
 	enum Role {
-		## On its own, and may still swipe a Spin.
+		## Went down on Rubbley, on its own, and may still swipe a Spin.
 		SWIPE_CANDIDATE,
+		## Went down off Rubbley, on its own, and may still pair with a second finger.
+		PAIR_CANDIDATE,
 		## One of the active pair.
 		PAIRED,
 		## Has done its move, or was left over or dropped: nothing more until it lifts.

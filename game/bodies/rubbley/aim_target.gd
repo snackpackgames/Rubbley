@@ -27,9 +27,11 @@ var body_index := -1
 ## [param rubbley_radius_m], else the glowing body at [param body_positions] with
 ## [param body_radii] whose edge the aim is deepest behind, else empty space.
 ## [param hit_radius_m] forgives an imprecise aim, such as a finger's: anything whose edge
-## is within it of the aim counts as under it. An aim inside an edge beats one that is
-## only forgiven; among forgiven edges the nearest wins, and Rubbley wins a tie.
-## Distances are measured on the Play Plane.
+## is within it of the aim counts as under it. [param rubbley_hit_radius_m] forgives more
+## around Rubbley alone, so he is easy to aim at with a finger; it never shrinks below
+## [param hit_radius_m]. An aim inside an edge beats one that is only forgiven. Among
+## forgiven edges the nearest wins, Rubbley's counted as nearer by his extra forgiveness,
+## and he wins a tie. Distances are measured on the Play Plane.
 static func resolve(
 	aim: Vector3,
 	rubbley_at: Vector3,
@@ -37,6 +39,7 @@ static func resolve(
 	body_positions: PackedVector3Array,
 	body_radii: PackedFloat64Array,
 	hit_radius_m := 0.0,
+	rubbley_hit_radius_m := 0.0,
 ) -> AimTarget:
 	var target := AimTarget.new()
 	var on_plane := _flat(aim)
@@ -51,7 +54,8 @@ static func resolve(
 			deepest = past_edge
 			target.kind = Kind.CELESTIAL_BODY
 			target.body_index = i
-	if deepest > 0.0 and past_rubbley <= deepest + _TIE_M:
+	var extra_m := maxf(rubbley_hit_radius_m - hit_radius_m, 0.0)
+	if deepest > 0.0 and past_rubbley - extra_m <= deepest + _TIE_M:
 		target.kind = Kind.RUBBLEY
 		target.body_index = -1
 	return target

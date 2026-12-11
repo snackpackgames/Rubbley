@@ -48,16 +48,16 @@ func before_test() -> void:
 	)
 
 
-## A quick one-finger swipe fires one Spin, however far it carries on.
+## A quick one-finger swipe on Rubbley fires one Spin, however far it carries on.
 func test_a_swipe_fires_one_spin() -> void:
-	_recogniser.press(0, Vector2(100, 100), 0.0)
+	_recogniser.press(0, Vector2(100, 100), 0.0, true)
 	_swipe(0, Vector2(100, 100), Vector2(300, 100), 0.0, 0.1)
 	assert_array(_names()).contains_exactly([&"spin"])
 
 
 ## A slow drag, however far, is not a swipe.
 func test_a_slow_drag_does_not_spin() -> void:
-	_recogniser.press(0, Vector2(100, 100), 0.0)
+	_recogniser.press(0, Vector2(100, 100), 0.0, true)
 	# 100 px a second is one screen length a second, under the swipe speed.
 	_swipe(0, Vector2(100, 100), Vector2(300, 100), 0.0, 2.0)
 	assert_array(_names()).is_empty()
@@ -65,10 +65,17 @@ func test_a_slow_drag_does_not_spin() -> void:
 
 ## A finger that rests, then flicks, swipes from where it rested.
 func test_a_rest_then_flick_spins() -> void:
-	_recogniser.press(0, Vector2(100, 100), 0.0)
+	_recogniser.press(0, Vector2(100, 100), 0.0, true)
 	_swipe(0, Vector2(100, 100), Vector2(110, 100), 0.0, 1.0)
 	_swipe(0, Vector2(110, 100), Vector2(140, 100), 1.0, 0.05)
 	assert_array(_names()).contains_exactly([&"spin"])
+
+
+## A swipe that starts off Rubbley is not a rub, so it doesn't Spin.
+func test_a_swipe_off_rubbley_does_not_spin() -> void:
+	_recogniser.press(0, Vector2(100, 100), 0.0, false)
+	_swipe(0, Vector2(100, 100), Vector2(300, 100), 0.0, 0.1)
+	assert_array(_names()).is_empty()
 
 
 ## Two fingers pinching in start Attract at their centre, at the moment they classify,
@@ -123,13 +130,23 @@ func test_a_long_drag_is_a_full_nudge() -> void:
 	assert_vector(_recogniser.nudge()).is_equal_approx(Vector2(0, -1), Vector2.ONE * 1e-4)
 
 
-## A second finger after the window is a swipe candidate of its own, and the first
-## finger, resting, stays unclassified.
-func test_a_late_second_finger_does_not_pair() -> void:
-	_recogniser.press(0, Vector2(100, 200), 0.0)
-	_recogniser.press(1, Vector2(300, 200), 0.5)
+## A second finger after the window of a first finger on Rubbley is a swipe candidate
+## of its own, and the first finger, resting, stays unclassified.
+func test_a_late_second_finger_does_not_pair_with_one_on_rubbley() -> void:
+	_recogniser.press(0, Vector2(100, 200), 0.0, true)
+	_recogniser.press(1, Vector2(300, 200), 0.5, true)
 	_recogniser.drag(1, Vector2(240, 200), 0.55)
 	assert_array(_names()).contains_exactly([&"spin"])
+
+
+## A first finger off Rubbley waits to pair however late the second finger comes, and
+## moving fast before it does never Spins.
+func test_a_late_second_finger_pairs_with_one_off_rubbley() -> void:
+	_recogniser.press(0, Vector2(0, 200), 0.0, false)
+	_swipe(0, Vector2(0, 200), Vector2(100, 200), 0.0, 0.05)
+	_recogniser.press(1, Vector2(300, 200), 0.09, false)
+	_pinch(Vector2(100, 200), Vector2(300, 200), 60.0)
+	assert_array(_heard).contains_exactly([[&"in", Vector2(200, 200)]])
 
 
 ## A second finger inside the window cancels the first finger's swipe.
@@ -143,9 +160,23 @@ func test_a_paired_finger_does_not_swipe() -> void:
 func test_a_third_finger_spins_during_attract() -> void:
 	_two_fingers_down(Vector2(100, 200), Vector2(300, 200))
 	_pinch(Vector2(100, 200), Vector2(300, 200), 60.0)
-	_recogniser.press(2, Vector2(500, 500), 0.3)
+	_recogniser.press(2, Vector2(500, 500), 0.3, true)
 	_swipe(2, Vector2(500, 500), Vector2(500, 300), 0.3, 0.1)
 	assert_array(_names()).contains_exactly([&"in", &"spin"])
+
+
+## A third finger off Rubbley during a pair is ignored: it neither swipes nor pairs
+## once the pair ends.
+func test_a_third_finger_off_rubbley_is_ignored() -> void:
+	_two_fingers_down(Vector2(100, 200), Vector2(300, 200))
+	_pinch(Vector2(100, 200), Vector2(300, 200), 60.0)
+	_recogniser.press(2, Vector2(500, 500), 0.3, false)
+	_recogniser.release(0)
+	_recogniser.release(1)
+	_recogniser.press(3, Vector2(500, 300), 0.4, false)
+	_swipe(2, Vector2(500, 500), Vector2(400, 500), 0.4, 0.1)
+	_swipe(3, Vector2(500, 300), Vector2(600, 300), 0.4, 0.1)
+	assert_array(_names()).contains_exactly([&"in", &"released"])
 
 
 ## After a pinch ends, the finger left down is ignored until it lifts: it neither
@@ -154,7 +185,7 @@ func test_the_finger_left_after_a_pinch_is_ignored() -> void:
 	_two_fingers_down(Vector2(100, 200), Vector2(300, 200))
 	_pinch(Vector2(100, 200), Vector2(300, 200), 60.0)
 	_recogniser.release(1)
-	_recogniser.press(2, Vector2(400, 400), 0.31)
+	_recogniser.press(2, Vector2(400, 400), 0.31, false)
 	_recogniser.drag(0, Vector2(400, 200), 0.32)
 	assert_array(_names()).contains_exactly([&"in", &"released"])
 	assert_bool(_recogniser.is_pinching_in()).is_false()
@@ -187,8 +218,8 @@ func test_a_pinch_out_or_a_nudge_is_not_pinching_in() -> void:
 	var after_pinch_out := _recogniser.is_pinching_in()
 	_recogniser.release(0)
 	_recogniser.release(1)
-	_recogniser.press(0, Vector2(100, 200), 1.0)
-	_recogniser.press(1, Vector2(300, 200), 1.01)
+	_recogniser.press(0, Vector2(100, 200), 1.0, false)
+	_recogniser.press(1, Vector2(300, 200), 1.01, false)
 	for step in range(1, 11):
 		var by := Vector2(0, -4.0 * step)
 		_recogniser.drag(0, Vector2(100, 200) + by, 1.1 + 0.01 * step)
@@ -231,11 +262,12 @@ func _swipe(index: int, from: Vector2, to: Vector2, start_s: float, duration_s: 
 		_recogniser.drag(index, from.lerp(to, weight), start_s + duration_s * weight)
 
 
-# Puts fingers 0 and 1 down at once at [param a] and [param b].
+# Puts fingers 0 and 1 down at once at [param a] and [param b]: the first on Rubbley,
+# so its swipe is what the second finger cancels, and the second off him.
 func _two_fingers_down(a: Vector2, b: Vector2) -> void:
 	_down_at = [a, b]
-	_recogniser.press(0, a, 0.0)
-	_recogniser.press(1, b, 0.01)
+	_recogniser.press(0, a, 0.0, true)
+	_recogniser.press(1, b, 0.01, false)
 
 
 # Moves fingers 0 and 1, from [param a] and [param b], each [param inward_px] toward

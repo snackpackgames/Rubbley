@@ -1,7 +1,8 @@
 extends SimulationTestSuite
 ## Touch end to end (ADRs 0012, 0013): real InputEvents through [method Input.parse_input_event]
 ## reach Move Input's frame. A pinch-in into empty space places a Gravity Well at the
-## pinch centre, a pinch-out fires Repel, a swipe fires Spin and a two-finger drag Nudges.
+## pinch centre, a pinch-out fires Repel, a swipe on Rubbley fires Spin and a two-finger
+## drag Nudges.
 
 const RUBBLEY_SCENE := preload("res://game/bodies/rubbley/rubbley.tscn")
 const RIG_SCENE := preload("res://game/camera/camera_rig.tscn")
@@ -46,7 +47,7 @@ func after_test() -> void:
 ## reticle, and places a Gravity Well there; lifting one finger releases it and hides the
 ## reticle.
 func test_a_pinch_in_attracts_at_the_pinch_centre() -> void:
-	var pinched := Vector3(6, 0, 3)
+	var pinched := Vector3(12, 0, 6)
 	var centre := _rig.camera.unproject_position(pinched)
 	var a := centre + Vector2(-60, 0)
 	var b := centre + Vector2(60, 0)
@@ -75,7 +76,7 @@ func test_a_pinch_in_attracts_at_the_pinch_centre() -> void:
 
 ## A pinch-out fires one Repel, and never Attracts or shows the reticle.
 func test_a_pinch_out_fires_repel() -> void:
-	var centre := _rig.camera.unproject_position(Vector3(6, 0, 3))
+	var centre := _rig.camera.unproject_position(Vector3(12, 0, 6))
 	var a := centre + Vector2(-40, 0)
 	var b := centre + Vector2(40, 0)
 	_touch(0, true, a)
@@ -101,7 +102,7 @@ func test_a_pinch_out_fires_repel() -> void:
 ## A touch cancel mid-pinch releases Attract and hides the reticle, and input stays
 ## swallowed while a finger is still down: a third finger's swipe doesn't Spin.
 func test_a_touch_cancel_interrupts_a_pinch() -> void:
-	var centre := _rig.camera.unproject_position(Vector3(6, 0, 3))
+	var centre := _rig.camera.unproject_position(Vector3(12, 0, 6))
 	var a := centre + Vector2(-60, 0)
 	var b := centre + Vector2(60, 0)
 	_touch(0, true, a)
@@ -125,18 +126,36 @@ func test_a_touch_cancel_interrupts_a_pinch() -> void:
 	assert_int(spun).is_equal(0)
 
 
-## A one-finger swipe fires one Spin.
-func test_a_swipe_fires_spin() -> void:
-	var at := Vector2(200, 200)
-	_touch(0, true, at)
-	var fired := 0
-	for step in range(1, GESTURE_FRAMES + 1):
-		_drag(0, at + Vector2(30 * step, 0))
-		await get_tree().physics_frame
-		fired += int(_frame().spin_fired)
-	_touch(0, false, at)
-	await step_seconds(SETTLE_S)
-	assert_int(fired).is_equal(1)
+## A one-finger swipe that starts on Rubbley fires one Spin.
+func test_a_swipe_on_rubbley_fires_spin() -> void:
+	var at := _rig.camera.unproject_position(_rubbley.global_position)
+	assert_int(await _spins_swiping_from(at)).is_equal(1)
+
+
+## A swipe that starts just past Rubbley's edge, inside his generous touch radius,
+## still Spins.
+func test_a_swipe_just_off_rubbley_still_spins() -> void:
+	var service := MoveInputService.instance
+	var unit_px := minf(
+		get_viewport().get_visible_rect().size.x,
+		get_viewport().get_visible_rect().size.y,
+	) / 2.0
+	var radius_m := (
+		(_rubbley.get_node("Collider") as CollisionShape3D).shape as SphereShape3D
+	).radius
+	var centre := _rig.camera.unproject_position(_rubbley.global_position)
+	var edge := _rig.camera.unproject_position(
+		_rubbley.global_position + _rig.camera.global_basis.x * radius_m,
+	)
+	var past_edge_px := service.tuning.rubbley_touch_radius * unit_px * 0.8
+	var at := centre + Vector2(0, centre.distance_to(edge) + past_edge_px)
+	assert_int(await _spins_swiping_from(at)).is_equal(1)
+
+
+## A one-finger swipe that starts off Rubbley doesn't Spin, so it can't steal a pinch.
+func test_a_swipe_off_rubbley_does_not_spin() -> void:
+	var at := _rig.camera.unproject_position(Vector3(12, 0, 6))
+	assert_int(await _spins_swiping_from(at)).is_equal(0)
 
 
 ## Two fingers dragged up together Nudge up, and Nudge springs back when they lift.
@@ -164,6 +183,19 @@ func test_a_two_finger_drag_nudges() -> void:
 
 func _frame() -> MoveInputFrame:
 	return MoveInputService.instance.frame
+
+
+# Swipes finger 0 right from [param at], lifts it, and returns how many Spins fired.
+func _spins_swiping_from(at: Vector2) -> int:
+	_touch(0, true, at)
+	var fired := 0
+	for step in range(1, GESTURE_FRAMES + 1):
+		_drag(0, at + Vector2(30 * step, 0))
+		await get_tree().physics_frame
+		fired += int(_frame().spin_fired)
+	_touch(0, false, at)
+	await step_seconds(SETTLE_S)
+	return fired
 
 
 # Moves fingers 0 and 1, from [param a] and [param b], [param step_px] toward each other

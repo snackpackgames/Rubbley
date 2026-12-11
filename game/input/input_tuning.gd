@@ -51,3 +51,7 @@ extends Resource
 ## How far from a pinch centre Rubbley's or a glowing body's edge may be and still count
 ## as under it, forgiving the finger. The touch reticle shows it.
 @export_range(0.0, 1.0, 0.01) var touch_hit_radius := 0.12
+## How far past Rubbley's edge a finger still counts as on him, for a rub that Spins and
+## for a pinch that Attracts on self or Repels as a Pulse. Generous, as he is the target
+## touched most; never less than [member touch_hit_radius].
+@export_range(0.0, 1.0, 0.01) var rubbley_touch_radius := 0.3

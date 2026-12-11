@@ -24,3 +24,4 @@ pinch_distance = 0.08
 nudge_distance = 0.08
 nudge_full_drag = 0.4
 touch_hit_radius = 0.12
+rubbley_touch_radius = 0.3
