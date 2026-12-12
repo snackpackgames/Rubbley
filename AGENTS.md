@@ -28,6 +28,8 @@ Big features and the Godot migration are planned with `/wayfinder`: a map issue 
 
 Finished maps become merged code without a human at the keyboard: map → `/wayfinder-handoff` → plans in `docs/plans/` → `ready-for-agent` issues → the pickup routine implements one per run → PR triage → agent-merge. [`docs/agents/afk-pipeline.md`](docs/agents/afk-pipeline.md) defines the handoff; the routines read their prompts from `docs/agents/` on `main`, listed in [`docs/agents/cloud-routines.md`](docs/agents/cloud-routines.md).
 
+Human fixes to agent work are tracked ([`docs/agents/human-fix.md`](docs/agents/human-fix.md)). After you push a fix to an `agent-authored` PR, open a follow-up that fixes merged agent work, or apply a playtest's change requests, offer to run `/log-fix`.
+
 `docs/research/` holds dated evidence. Whenever it disagrees with the GDD, an ADR or a plan, those win.
 
 ## Pull requests
