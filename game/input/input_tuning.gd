@@ -48,10 +48,17 @@ extends Resource
 @export_range(0.0, 1.0, 0.01) var nudge_distance := 0.08
 ## How far a two-finger drag's midpoint moves for a full Nudge.
 @export_range(0.01, 2.0, 0.01) var nudge_full_drag := 0.4
-## How far from a pinch centre Rubbley's or a glowing body's edge may be and still count
-## as under it, forgiving the finger. The touch reticle shows it.
-@export_range(0.0, 1.0, 0.01) var touch_hit_radius := 0.12
-## How far past Rubbley's edge a finger still counts as on him, for a rub that Spins and
-## for a pinch that Attracts on self or Repels as a Pulse. Generous, as he is the target
-## touched most; never less than [member touch_hit_radius].
+## Seconds a finger must rest on Rubbley or a glowing body to long-press Attract. Longer
+## than the second-finger window, so a pinch pairs first, and at most half a second, so
+## it stays quick in fast play.
+@export_range(0.0, 0.5, 0.01) var long_press_s := 0.35
+## How far a finger may drift from where it went down and still long-press. Under the
+## swipe distance, so a long press never swipes.
+@export_range(0.0, 1.0, 0.01) var long_press_slop := 0.05
+## How far from a pinch centre or a long press Rubbley's or a glowing body's edge may be
+## and still count as under it, forgiving the finger. The touch reticle shows it.
+@export_range(0.0, 1.0, 0.01) var touch_hit_radius := 0.18
+## How far past Rubbley's edge a finger still counts as on him: for a rub that Spins, a
+## long press that Attracts on self, and a pinch-out that Repels as a Pulse. Generous, as
+## he is the target touched most; never less than [member touch_hit_radius].
 @export_range(0.0, 1.0, 0.01) var rubbley_touch_radius := 0.3

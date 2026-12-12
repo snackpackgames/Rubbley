@@ -128,6 +128,29 @@ func test_attract_into_empty_space_places_a_gravity_well_that_pulls_rubbley() ->
 	assert_float(_rubbley.linear_velocity.x).is_greater(0.0)
 
 
+## An Attract that needs a body does nothing in empty space: no Gravity Well, no Stamina.
+func test_an_attract_that_needs_a_body_places_no_well_in_empty_space() -> void:
+	_build_world()
+	var stamina_before := _moves.live_stats.stamina.current()
+	await _hold_attract(Vector3(5, 0, 0), 0.5, true)
+	assert_int(_gravity_wells().size()).is_equal(0)
+	assert_float(_moves.live_stats.stamina.current()).is_greater_equal(stamina_before)
+
+
+## A placed Gravity Well goes at the aim whatever is under it, even Rubbley, and
+## Attracts nothing.
+func test_a_placed_well_goes_at_the_aim_even_on_rubbley() -> void:
+	_build_world()
+	await _start_of_tick()
+	_frame.aim = _rubbley.global_position
+	_frame.well_placed = true
+	await step_seconds(1.0 / Engine.physics_ticks_per_second)
+	_frame.well_placed = false
+	var wells := _gravity_wells()
+	assert_int(wells.size()).is_equal(1)
+	assert_bool(_moves.is_attracting_self()).is_false()
+
+
 ## Only one Gravity Well is active at a time: placing a new one despawns the old one at once.
 func test_a_new_gravity_well_replaces_the_old_one() -> void:
 	_build_world()
@@ -345,13 +368,15 @@ func _add(scene: PackedScene, at: Vector3) -> PlayPlaneBody:
 
 
 # Presses Attract at [param aim] for one tick, holds it for [param seconds], then
-# releases it for one tick.
-func _hold_attract(aim: Vector3, seconds: float) -> void:
+# releases it for one tick. With [param needs_body], the press does nothing on empty space.
+func _hold_attract(aim: Vector3, seconds: float, needs_body := false) -> void:
 	var tick_s := 1.0 / Engine.physics_ticks_per_second
 	await _start_of_tick()
 	_frame.aim = aim
 	_frame.attract = MoveInputFrame.Attract.PRESSED
+	_frame.attract_needs_body = needs_body
 	await step_seconds(tick_s)
+	_frame.attract_needs_body = false
 	_frame.attract = MoveInputFrame.Attract.HELD
 	await step_seconds(seconds - tick_s)
 	_frame.attract = MoveInputFrame.Attract.RELEASED

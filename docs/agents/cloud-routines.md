@@ -9,7 +9,7 @@ Every unattended agent run in this project reads its prompt from a file on `main
 | Rubbley: Daily Issue Pickup | 04:12 Eastern | Claude Code `/schedule` | [`pickup-routine-prompt.md`](pickup-routine-prompt.md) |
 | Rubbley: Daily Wayfinding | 05:08 Eastern | Claude Code `/schedule` | `wayfinding-routine-prompt.md` |
 | Rubbley: PR Fix-up | 06:42 Eastern | Claude Code `/schedule` | `fixup-routine-prompt.md` |
-| `pr-triage` | 10:30 and 19:30 UTC | GitHub Actions (`pr-triage.yml`) | `pr-triage-routine-prompt.md` |
+| `pr-triage` | 10:30 and 19:30 UTC | GitHub Actions ([`pr-triage.yml`](../../.github/workflows/pr-triage.yml)) | [`pr-triage-routine-prompt.md`](pr-triage-routine-prompt.md) |
 | `factory-metrics` (no model) | Mondays 07:53 Eastern | GitHub Actions (`factory-metrics.yml`) | none; see `factory-metrics.md` |
 
 The files without links arrive in later phases of [`2026-12-08-afk-pipeline-port-plan.md`](../plans/2026-12-08-afk-pipeline-port-plan.md). Until its prompt file is on `main`, a `/schedule` routine stops at step 3 of the bootstrap and changes nothing.

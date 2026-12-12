@@ -3,56 +3,81 @@ extends RefCounted
 ## Recognises the touch moves from timestamped touch events (ADRs 0012, 0013). Uses no
 ## Node and no [Input], so it runs headless.
 ## [br][br]
-## Fingers are allocated as ADR 0013 lays out. Only a finger that goes down on Rubbley
-## can swipe a Spin, a rub on him, once it moves far and fast enough. A finger going down
-## anywhere else waits to pair. A second finger pairs with the most recent finger still
-## free to, while no pair is active: one on Rubbley only within the second-finger window,
-## one elsewhere at any time. The pair is classified once, early, and locked until
-## lift: if the gap between the fingers changes first it is a pinch, and if their
-## midpoint moves first it is a Nudge. A pinch-in starts Attract and a pinch-out fires
-## Repel, both at the moment of classification, aimed at the pinch centre. When either
-## paired finger lifts, the pair ends (and with it a pinch-in's Attract, or the Nudge),
-## and the other finger is ignored until it lifts too. A finger down while a pair is
-## active never pairs: a third finger on Rubbley can Spin, and one elsewhere is ignored.
-## A finger that crosses no threshold stays unclassified, with no timeout.
+## Fingers are allocated as ADR 0013 lays out. A finger going down on its own is a swipe
+## candidate. If [member swipe_allowed] allows where it went down, which Move Input
+## allows only on Rubbley, it swipes a Spin, a rub on him, once it moves far and fast
+## enough, so a pinch away from Rubbley is never read as a rub. A second finger down
+## within the second-finger window of a swipe candidate pairs with it instead, while no
+## pair is active. The pair is classified once, early, and locked until lift: if the gap
+## between the fingers changes first it is a pinch, and if their midpoint moves first it
+## is a Nudge. A pinch-in places a Gravity Well and a pinch-out fires Repel, both at the
+## moment of classification, aimed at the pinch centre. When either paired finger lifts,
+## the pair ends (and with it the Nudge), and the other finger is ignored until it lifts
+## too. Any finger down while a pair is active is a swipe candidate only, so a third
+## finger on Rubbley can Spin.
+## [br][br]
+## A swipe candidate that stays within the long-press slop of where it went down for the
+## long-press time is a long press, once [method advance] reaches that time, if
+## [member long_press_allowed] allows where it went down: it starts Attract aimed there,
+## held until it lifts. Only one long press holds at a time. A finger refused, or that
+## wanders past the slop first, can still swipe, but never long-presses. Any other
+## finger that crosses no threshold stays unclassified.
+## [br][br]
+## A press on a touch index that is still down means its lift was lost, as when the
+## platform drops a touch: the old finger is released first, so nothing it was doing is
+## left holding for good.
 
 ## A one-finger swipe crossed the swipe thresholds.
 signal spin_swiped
-## A pair classified as a pinch-in, with its centre [param at] in pixels: Attract starts.
+## A pair classified as a pinch-in, with its centre [param at] in pixels: a Gravity Well
+## is placed there.
 signal pinched_in(at: Vector2)
 ## A pair classified as a pinch-out, with its centre [param at] in pixels: Repel fires.
 signal pinched_out(at: Vector2)
-## A finger of a pinch-in lifted: Attract ends.
-signal pinch_released
+## A finger held still long enough, where it went down [param at] in pixels: Attract
+## starts, on Rubbley or a glowing body only.
+signal long_pressed(at: Vector2)
+## The long-pressing finger lifted: Attract ends.
+signal long_press_released
 
 ## Pixels in half the screen's short side, the unit tuning lengths are fractions of.
 ## Move Input keeps it in step with the viewport's size.
 var unit_px := 1.0
+## Whether a finger resting at a point in pixels may long-press there. Move Input allows
+## only Rubbley and glowing bodies, so a finger resting on empty space never takes the
+## long press from one that lands later.
+var long_press_allowed: Callable = func(_at: Vector2) -> bool:
+	return true
+## Whether a finger going down at a point in pixels may swipe a Spin. Move Input allows
+## only Rubbley, so a pinch whose first finger moves fast is never read as a rub.
+var swipe_allowed: Callable = func(_at: Vector2) -> bool:
+	return true
 
 var _tuning: InputTuning
 # Each finger down, by touch index.
 var _fingers: Dictionary[int, Finger] = { }
 # The two paired fingers, or null when no pair is active.
 var _pair: Pair
+# The long-pressing finger, or null when none is.
+var _long_press: Finger
 
 
 func _init(tuning: InputTuning) -> void:
 	_tuning = tuning
 
 
-## Records finger [param index] going down at [param position] at [param time_s];
-## [param on_rubbley] is whether it went down on Rubbley, and so may rub a Spin.
-func press(index: int, position: Vector2, time_s: float, on_rubbley: bool) -> void:
+## Records finger [param index] going down at [param position] at [param time_s].
+func press(index: int, position: Vector2, time_s: float) -> void:
+	if _fingers.has(index):
+		release(index)
 	var finger := Finger.new(position, time_s)
+	finger.can_swipe = swipe_allowed.call(position)
 	var partner := -1 if _pair != null else _partner_for(time_s)
 	_fingers[index] = finger
-	if partner < 0:
-		if not on_rubbley:
-			finger.role = Finger.Role.PAIR_CANDIDATE if _pair == null else Finger.Role.IGNORED
-		return
-	_pair = Pair.new(partner, index, _fingers[partner].position, position)
-	_fingers[partner].role = Finger.Role.PAIRED
-	finger.role = Finger.Role.PAIRED
+	if partner >= 0:
+		_pair = Pair.new(partner, index, _fingers[partner].position, position)
+		_fingers[partner].role = Finger.Role.PAIRED
+		finger.role = Finger.Role.PAIRED
 
 
 ## Records finger [param index] moving to [param position] at [param time_s].
@@ -64,12 +89,15 @@ func drag(index: int, position: Vector2, time_s: float) -> void:
 	var travel := finger.position.distance_to(position) / unit_px
 	finger.position = position
 	finger.moved_s = time_s
+	if finger.down_at.distance_to(position) / unit_px > _tuning.long_press_slop:
+		finger.long_press_ruled_out = true
 	# Fingers move in bursts: a slow stretch restarts the swipe from where it is now.
 	if elapsed > 0.0 and travel / elapsed < _tuning.swipe_speed_per_s:
 		finger.swipe_from = position
 	match finger.role:
 		Finger.Role.SWIPE_CANDIDATE:
-			if finger.swipe_from.distance_to(position) / unit_px >= _tuning.swipe_distance:
+			var swept := finger.swipe_from.distance_to(position) / unit_px
+			if finger.can_swipe and swept >= _tuning.swipe_distance:
 				finger.role = Finger.Role.IGNORED
 				spin_swiped.emit()
 		Finger.Role.PAIRED:
@@ -83,29 +111,46 @@ func release(index: int) -> void:
 	if finger == null:
 		return
 	_fingers.erase(index)
+	if finger.role == Finger.Role.LONG_PRESS:
+		_long_press = null
+		long_press_released.emit()
+		return
 	if finger.role != Finger.Role.PAIRED:
 		return
 	var other := _pair.second if _pair.first == index else _pair.first
 	var other_finger: Finger = _fingers.get(other)
 	if other_finger != null:
 		other_finger.role = Finger.Role.IGNORED
-	var was_attracting := _pair.kind == Pair.Kind.PINCH_IN
 	_pair = null
-	if was_attracting:
-		pinch_released.emit()
 
 
 ## Drops every gesture, emitting nothing, and ignores every finger down until it lifts:
 ## for a touch cancel or any other interruption. Move Input releases the moves itself.
 func drop() -> void:
 	_pair = null
+	_long_press = null
 	for finger: Finger in _fingers.values():
 		finger.role = Finger.Role.IGNORED
 
 
-## Whether any finger is down, ignored or not.
-func is_anything_down() -> bool:
-	return not _fingers.is_empty()
+## Moves the recogniser's clock to [param time_s], so a finger resting without events
+## becomes a long press once it has rested long enough. Move Input calls it every tick.
+func advance(time_s: float) -> void:
+	if _long_press != null:
+		return
+	for finger: Finger in _fingers.values():
+		if (
+			finger.role != Finger.Role.SWIPE_CANDIDATE or finger.long_press_ruled_out
+			or time_s - finger.down_s < _tuning.long_press_s
+		):
+			continue
+		if not long_press_allowed.call(finger.down_at):
+			finger.long_press_ruled_out = true
+			continue
+		finger.role = Finger.Role.LONG_PRESS
+		_long_press = finger
+		long_pressed.emit(finger.down_at)
+		return
 
 
 ## The Nudge from a two-finger drag in screen terms, x right and y up, length up to 1;
@@ -117,33 +162,28 @@ func nudge() -> Vector2:
 	return Vector2(moved.x, -moved.y).limit_length(1.0)
 
 
-## Whether a pinch-in is holding Attract: from its classification until a finger lifts.
-func is_pinching_in() -> bool:
-	return _pair != null and _pair.kind == Pair.Kind.PINCH_IN
+## Whether a long press is holding Attract: from when it was recognised until it lifts.
+func is_long_pressing() -> bool:
+	return _long_press != null
 
 
-## The pinch-in's centre in pixels, locked at classification; zero when
-## [method is_pinching_in] is false.
-func pinch_centre() -> Vector2:
-	return _pair.aim if is_pinching_in() else Vector2.ZERO
+## Where the long-pressing finger went down, in pixels; zero when
+## [method is_long_pressing] is false.
+func long_press_point() -> Vector2:
+	return _long_press.down_at if is_long_pressing() else Vector2.ZERO
 
 
-# The most recent finger free to pair at [param time_s], or -1 if there is none: a
-# swipe candidate inside the second-finger window, or a pair candidate.
+# The most recent swipe candidate still inside the second-finger window at
+# [param time_s], or -1 if there is none.
 func _partner_for(time_s: float) -> int:
 	var partner := -1
 	var latest := -INF
 	for index: int in _fingers:
 		var finger := _fingers[index]
+		if finger.role != Finger.Role.SWIPE_CANDIDATE:
+			continue
 		var since := time_s - finger.down_s
-		var free := (
-			finger.role == Finger.Role.PAIR_CANDIDATE
-			or (
-				finger.role == Finger.Role.SWIPE_CANDIDATE
-				and since <= _tuning.second_finger_window_s
-			)
-		)
-		if free and finger.down_s > latest and since >= 0.0:
+		if since <= _tuning.second_finger_window_s and finger.down_s > latest and since >= 0.0:
 			partner = index
 			latest = finger.down_s
 	return partner
@@ -161,13 +201,12 @@ func _classify() -> void:
 	if shift > pinch:
 		_pair.kind = Pair.Kind.NUDGE
 		return
-	_pair.aim = _midpoint()
 	if gap_change < 0.0:
 		_pair.kind = Pair.Kind.PINCH_IN
-		pinched_in.emit(_pair.aim)
+		pinched_in.emit(_midpoint())
 	else:
 		_pair.kind = Pair.Kind.PINCH_OUT
-		pinched_out.emit(_pair.aim)
+		pinched_out.emit(_midpoint())
 
 
 func _midpoint() -> Vector2:
@@ -180,12 +219,12 @@ class Finger:
 
 	## What the finger is doing.
 	enum Role {
-		## Went down on Rubbley, on its own, and may still swipe a Spin.
+		## On its own, and may still swipe a Spin if [member can_swipe], long-press or pair.
 		SWIPE_CANDIDATE,
-		## Went down off Rubbley, on its own, and may still pair with a second finger.
-		PAIR_CANDIDATE,
 		## One of the active pair.
 		PAIRED,
+		## Held still long enough to Attract, until it lifts.
+		LONG_PRESS,
 		## Has done its move, or was left over or dropped: nothing more until it lifts.
 		IGNORED,
 	}
@@ -200,6 +239,13 @@ class Finger:
 	var moved_s: float
 	## Where the finger last moved slower than a swipe.
 	var swipe_from: Vector2
+	## Where the finger went down.
+	var down_at: Vector2
+	## Whether the finger went down where it may swipe a Spin: on Rubbley.
+	var can_swipe := true
+	## Whether the finger has moved past the long-press slop, or was refused a long
+	## press, so it can't long-press.
+	var long_press_ruled_out := false
 
 
 	func _init(at: Vector2, at_time_s: float) -> void:
@@ -207,6 +253,7 @@ class Finger:
 		down_s = at_time_s
 		moved_s = at_time_s
 		swipe_from = at
+		down_at = at
 
 
 ## Two fingers classified together as a pinch or a Nudge.
@@ -217,7 +264,7 @@ class Pair:
 	enum Kind {
 		## Neither threshold crossed yet.
 		UNCLASSIFIED,
-		## The gap closed first: Attract.
+		## The gap closed first: a Gravity Well.
 		PINCH_IN,
 		## The gap opened first: Repel.
 		PINCH_OUT,
@@ -235,8 +282,6 @@ class Pair:
 	var start_gap: float
 	## The fingers' midpoint when they paired, in pixels.
 	var start_midpoint: Vector2
-	## The pinch centre at classification, in pixels.
-	var aim: Vector2
 
 
 	func _init(first_index: int, second_index: int, first_at: Vector2, second_at: Vector2) -> void:
