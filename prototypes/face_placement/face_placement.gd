@@ -12,8 +12,8 @@
 ## sells the gap.
 ##
 ## Run: godot --path . res://prototypes/face_placement/face_placement.tscn
-## Keys: 1/2/3 pick a lane   Q drift angle   W drift half-life   E tumble response
-##       R float gap   T Spin mode   F face shadow   B hover bob   L drift toward look/move
+## Keys: 1-4 pick a lane   Q drift angle   W drift half-life   E tumble response
+##       R float gap   T Spin mode   F face shadow   B hover bob   L drift toward look/move/both
 ##       H hit   S spin   G grow   P pause the event loop   M orb follows mouse
 ##       V side view (debug only: shows the float gap in profile)
 extends Node3D
@@ -24,7 +24,7 @@ const FACE_SHADER := preload("res://prototypes/face_placement/face.gdshader")
 const BODY_RADIUS := 1.0
 const FACE_SIZE := 1.15  # quad side at radius 1
 const FACE_CLEARANCE := 0.03  # extra pull toward the camera so the card never clips the body
-const LANE_X: Array[float] = [-4.6, 0.0, 4.6]
+const LANE_X: Array[float] = [-5.4, -1.8, 1.8, 5.4]
 const GAZE_RANGE_M := 4.0
 
 const DRIFT_ANGLES: Array[float] = [0.0, 10.0, 20.0, 30.0, 45.0]
@@ -32,6 +32,7 @@ const DRIFT_HALF_LIVES: Array[float] = [0.03, 0.08, 0.15, 0.3, 0.6]
 const TUMBLE_MODES := ["ignore", "bobble", "drag"]
 const FLOAT_GAPS: Array[float] = [0.1, 0.25, 0.4, 0.7, 1.0]  # off the surface, times the radius
 const SPIN_MODES := ["stays", "rolls"]
+const DRIFT_TARGETS := ["look", "move", "both"]
 const HOVER_AMPLITUDE := 0.06  # times the radius
 const HOVER_HZ := 0.6
 
@@ -44,8 +45,8 @@ const SPIN_TURNS := 2.0
 const SPIN_COUNTER_DEG := 14.0
 
 # Event loop: [time in loop, event]
-const LOOP_S := 12.0
-const EVENTS := [[2.0, "hit"], [5.0, "spin"], [8.0, "grow"], [10.0, "shrink"]]
+const LOOP_S := 12.5
+const EVENTS := [[1.5, "hit"], [4.5, "spin"], [7.0, "hit"], [9.0, "grow"], [11.0, "shrink"]]
 
 # Parts atlas indices (from the expression_layering prototype).
 const EXPR := {
@@ -58,9 +59,11 @@ const EXPR := {
 const EYE_CLOSED := 4
 
 const PRESETS := [
-	{name = "A  close", gap = 1, drift = 1, half_life = 1, tumble = 0, spin = 0, shadow = true, hover = false},
-	{name = "B  floating", gap = 2, drift = 2, half_life = 2, tumble = 1, spin = 1, shadow = true, hover = true},
-	{name = "C  far", gap = 3, drift = 3, half_life = 3, tumble = 2, spin = 1, shadow = true, hover = true},
+	# Round 3: gap, shadow, hover and drift settled with the user; lanes differ only in roll.
+	{name = "A  upright", gap = 1, drift = 1, half_life = 1, tumble = 0, spin = 0, shadow = false, hover = true},
+	{name = "B  bobble on tumble", gap = 1, drift = 1, half_life = 1, tumble = 1, spin = 0, shadow = false, hover = true},
+	{name = "C  roll with Spin", gap = 1, drift = 1, half_life = 1, tumble = 0, spin = 1, shadow = false, hover = true},
+	{name = "D  both", gap = 1, drift = 1, half_life = 1, tumble = 1, spin = 1, shadow = false, hover = true},
 ]
 
 
@@ -105,7 +108,7 @@ class Character:
 var selected := 0
 var paused := false
 var orb_mouse := false
-var drift_toward_look := true
+var drift_target := 2  # index into DRIFT_TARGETS
 var side_view := OS.get_cmdline_user_args().has("--side-view")
 
 var _rng := RandomNumberGenerator.new()
@@ -156,7 +159,7 @@ func _build_world() -> void:
 	var layer := CanvasLayer.new()
 	add_child(layer)
 
-	for i in 3:
+	for i in PRESETS.size():
 		var c := Character.new()
 		c.lane = i
 		var preset: Dictionary = PRESETS[i]
@@ -203,7 +206,7 @@ func _build_world() -> void:
 		c.label.add_theme_constant_override("outline_size", 4)
 		c.label.add_theme_color_override("font_outline_color", Color.BLACK)
 		c.label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		c.label.size = Vector2(380, 120)
+		c.label.size = Vector2(300, 120)
 		layer.add_child(c.label)
 		_chars.append(c)
 
@@ -224,6 +227,7 @@ func _build_world() -> void:
 	_hud.add_theme_constant_override("outline_size", 4)
 	_hud.add_theme_color_override("font_outline_color", Color.BLACK)
 	layer.add_child(_hud)
+	_hud.visible = not OS.get_cmdline_user_args().has("--no-hud")  # for recordings
 
 
 func _place_camera() -> void:
@@ -260,7 +264,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	var s := _chars[selected].settings
 	match key.keycode:
-		KEY_1, KEY_2, KEY_3:
+		KEY_1, KEY_2, KEY_3, KEY_4:
 			selected = key.keycode - KEY_1
 		KEY_Q:
 			s.drift = (s.drift + 1) % DRIFT_ANGLES.size()
@@ -277,7 +281,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_B:
 			s.hover = not s.hover
 		KEY_L:
-			drift_toward_look = not drift_toward_look
+			drift_target = (drift_target + 1) % DRIFT_TARGETS.size()
 		KEY_H:
 			_fire("hit")
 		KEY_S:
@@ -432,11 +436,12 @@ func _step_face(c: Character, delta: float, target: Vector3) -> void:
 	var to_cam := (_camera.global_position - center).normalized()
 	var r := c.radius / BODY_RADIUS
 
-	# Drift: toward the look target or the move direction, eased by a half-life.
-	var look := (target - center) if drift_toward_look else c.velocity
-	var want := Vector2(look.dot(cam.x), look.dot(cam.y))
-	var scale_len := GAZE_RANGE_M if drift_toward_look else 3.0
-	want = (want / scale_len).limit_length(1.0)
+	# Drift: toward the look target, the move direction or both, eased by a half-life.
+	var look := target - center
+	var look_2d := Vector2(look.dot(cam.x), look.dot(cam.y)) / GAZE_RANGE_M
+	var move_2d := Vector2(c.velocity.dot(cam.x), c.velocity.dot(cam.y)) / 3.0
+	var want: Vector2 = [look_2d, move_2d, look_2d + move_2d][drift_target]
+	want = want.limit_length(1.0)
 	var hl: float = DRIFT_HALF_LIVES[s.half_life]
 	c.drift = c.drift.lerp(want, 1.0 - pow(0.5, delta / hl))
 	var gaze_want := Vector2((target - center).dot(cam.x), (target - center).dot(cam.y)) / GAZE_RANGE_M
@@ -458,7 +463,7 @@ func _step_face(c: Character, delta: float, target: Vector3) -> void:
 		c.drag_vel = Vector2.ZERO
 	var roll_target := 0.0
 	if mode == "bobble":
-		roll_target = clampf(c.omega.dot(cam.z) * 0.07, -0.45, 0.45)
+		roll_target = clampf(c.omega.dot(cam.z) * 0.1, -0.5, 0.5)
 	c.roll_vel += (-160.0 * (c.roll - roll_target) - 10.0 * c.roll_vel) * delta
 	c.roll += c.roll_vel * delta
 	var face_roll := c.roll
@@ -505,9 +510,8 @@ func _step_face(c: Character, delta: float, target: Vector3) -> void:
 		m.set_instance_shader_parameter("frames", parts)
 		m.set_instance_shader_parameter("gaze", c.gaze)
 
-	c.label.text = "%s%s\nfloat gap %.2f R%s   shadow: %s\ndrift %d deg, half-life %.2fs\ntumble: %s   Spin: %s" % [
-		"> " if c.lane == selected else "", s.name, FLOAT_GAPS[gap_i], " + hover" if s.hover else "",
-		"on" if s.shadow else "off", DRIFT_ANGLES[drift_i], hl, mode, SPIN_MODES[s.spin]]
+	c.label.text = "%s%s\ntumble: %s   Spin: %s" % [
+		"> " if c.lane == selected else "", s.name, mode, SPIN_MODES[s.spin]]
 	var view_cam := _debug_camera if side_view else _camera
 	var p := view_cam.unproject_position(Vector3(LANE_X[c.lane], -1.6 if side_view else 0.0, 2.9))
 	c.label.position = p - Vector2(c.label.size.x / 2.0, 0)
@@ -526,10 +530,21 @@ func _update_blink(delta: float) -> void:
 func _update_hud() -> void:
 	_hud.text = "\n".join([
 		"PROTOTYPE  How does a Floating Face sit on a moving, squashing body?  (Rubbley#62)",
-		"Event loop %s: hit 2s, Spin 5s, grow 8s, shrink 10s   drift toward: %s   %s" % [
-			"paused" if paused else "%.1fs" % _loop_t, "look (orb)" if drift_toward_look else "move",
+		"Event loop %s: hit 1.5s, Spin 4.5s, hit 7s, grow 9s, shrink 11s   drift toward: %s   %s" % [
+			"paused" if paused else "%.1fs" % _loop_t, DRIFT_TARGETS[drift_target],
 			_caption if _caption_left > 0.0 else ""],
-		"Keys: 1/2/3 lane  Q drift angle  W half-life  E tumble  R float gap  T Spin  F shadow  B hover",
+		_shared_settings(),
+		"Keys: 1-4 lane  Q drift angle  W half-life  E tumble  R float gap  T Spin  F shadow  B hover",
 		"      L look/move  H hit  S spin  G grow  P pause loop  M orb on mouse  V side view%s" % [
 			" (debug, not the game camera)" if side_view else ""],
 	])
+
+
+func _shared_settings() -> String:
+	var s := _chars[selected].settings
+	var gap_i: int = s.gap
+	var drift_i: int = s.drift
+	var hl_i: int = s.half_life
+	return "Lane %d: float gap %.2f R%s, shadow %s, drift %d deg, half-life %.2fs" % [
+		selected + 1, FLOAT_GAPS[gap_i], " + hover" if s.hover else "", "on" if s.shadow else "off",
+		DRIFT_ANGLES[drift_i], DRIFT_HALF_LIVES[hl_i]]
