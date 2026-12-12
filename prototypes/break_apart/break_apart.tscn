@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://bbreakapart142"]
+
+[ext_resource type="Script" path="res://prototypes/break_apart/break_apart.gd" id="1_ba"]
+
+[node name="BreakApart" type="Node3D"]
+script = ExtResource("1_ba")
