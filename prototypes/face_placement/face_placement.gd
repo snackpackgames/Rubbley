@@ -8,12 +8,11 @@
 ## The face is a camera-facing quad (Rubbley#58) with the layered parts from Rubbley#61.
 ## Round 2 (user feedback): the face floats off the surface and is always billboarded
 ## to the camera. It never squashes, skews, foreshortens or goes round the back.
-## The body's squash and swell only move it; a soft shadow of the face on the body
-## sells the gap.
+## The body's squash and swell only move it. The face casts no shadow of any kind.
 ##
 ## Run: godot --path . res://prototypes/face_placement/face_placement.tscn
 ## Keys: 1-4 pick a lane   Q drift angle   W drift half-life   E tumble response
-##       R float gap   T Spin mode   F face shadow   B hover bob   L drift toward look/move/both
+##       R float gap   T Spin mode   B hover bob   L drift toward look/move/both
 ##       H hit   S spin   G grow   P pause the event loop   M orb follows mouse
 ##       V side view (debug only: shows the float gap in profile)
 extends Node3D
@@ -59,11 +58,12 @@ const EXPR := {
 const EYE_CLOSED := 4
 
 const PRESETS := [
-	# Round 3: gap, shadow, hover and drift settled with the user; lanes differ only in roll.
-	{name = "A  upright", gap = 1, drift = 1, half_life = 1, tumble = 0, spin = 0, shadow = false, hover = true},
-	{name = "B  bobble on tumble", gap = 1, drift = 1, half_life = 1, tumble = 1, spin = 0, shadow = false, hover = true},
-	{name = "C  roll with Spin", gap = 1, drift = 1, half_life = 1, tumble = 0, spin = 1, shadow = false, hover = true},
-	{name = "D  both", gap = 1, drift = 1, half_life = 1, tumble = 1, spin = 1, shadow = false, hover = true},
+	# Round 3: gap, hover and drift settled with the user; lanes differ only in roll. Faces
+	# cast no shadow (user call, 2026-12-12).
+	{name = "A  upright", gap = 1, drift = 1, half_life = 1, tumble = 0, spin = 0, hover = true},
+	{name = "B  bobble on tumble", gap = 1, drift = 1, half_life = 1, tumble = 1, spin = 0, hover = true},
+	{name = "C  roll with Spin", gap = 1, drift = 1, half_life = 1, tumble = 0, spin = 1, hover = true},
+	{name = "D  both", gap = 1, drift = 1, half_life = 1, tumble = 1, spin = 1, hover = true},
 ]
 
 
@@ -75,7 +75,6 @@ class Character:
 	var visual: Node3D
 	var tumble: Node3D
 	var face: MeshInstance3D
-	var shadow: MeshInstance3D
 	var label: Label
 	# squash spring (1 = round), along a world axis
 	var squash := 1.0
@@ -196,10 +195,6 @@ func _build_world() -> void:
 		quad.size = Vector2.ONE
 		c.face = _make_face_quad(quad, 0)
 		c.root.add_child(c.face)
-		c.shadow = _make_face_quad(quad, -1)
-		c.shadow.set_instance_shader_parameter("tint", Color(0.12, 0.08, 0.07, 0.45))
-		c.shadow.set_instance_shader_parameter("silhouette", 1.0)
-		c.root.add_child(c.shadow)
 
 		c.label = Label.new()
 		c.label.add_theme_font_size_override("font_size", 14)
@@ -276,8 +271,6 @@ func _unhandled_input(event: InputEvent) -> void:
 			s.gap = (s.gap + 1) % FLOAT_GAPS.size()
 		KEY_T:
 			s.spin = (s.spin + 1) % SPIN_MODES.size()
-		KEY_F:
-			s.shadow = not s.shadow
 		KEY_B:
 			s.hover = not s.hover
 		KEY_L:
@@ -493,11 +486,6 @@ func _step_face(c: Character, delta: float, target: Vector3) -> void:
 	var face_basis := _bscale(cam * Basis(Vector3(0, 0, 1), face_roll), FACE_SIZE * r)
 	c.face.global_transform = Transform3D(face_basis, pos)
 
-	# Shadow of the features on the body, offset away from the light by the gap.
-	c.shadow.visible = s.shadow and lift > 0.01
-	var light_offset := (cam.x * 0.35 - cam.y * 0.55) * lift
-	c.shadow.global_transform = Transform3D(face_basis, anchor + to_cam * clearance + light_offset)
-
 	# Expression parts.
 	if c.expr_left > 0.0:
 		c.expr_left -= delta
@@ -506,9 +494,8 @@ func _step_face(c: Character, delta: float, target: Vector3) -> void:
 	var parts: Vector4 = EXPR[c.expr_override] if c.expr_override != "" else EXPR.neutral
 	if _blink_left > 0.0 and c.expr_override == "":
 		parts.x = EYE_CLOSED
-	for m: MeshInstance3D in [c.face, c.shadow]:
-		m.set_instance_shader_parameter("frames", parts)
-		m.set_instance_shader_parameter("gaze", c.gaze)
+	c.face.set_instance_shader_parameter("frames", parts)
+	c.face.set_instance_shader_parameter("gaze", c.gaze)
 
 	c.label.text = "%s%s\ntumble: %s   Spin: %s" % [
 		"> " if c.lane == selected else "", s.name, mode, SPIN_MODES[s.spin]]
@@ -534,7 +521,7 @@ func _update_hud() -> void:
 			"paused" if paused else "%.1fs" % _loop_t, DRIFT_TARGETS[drift_target],
 			_caption if _caption_left > 0.0 else ""],
 		_shared_settings(),
-		"Keys: 1-4 lane  Q drift angle  W half-life  E tumble  R float gap  T Spin  F shadow  B hover",
+		"Keys: 1-4 lane  Q drift angle  W half-life  E tumble  R float gap  T Spin  B hover",
 		"      L look/move  H hit  S spin  G grow  P pause loop  M orb on mouse  V side view%s" % [
 			" (debug, not the game camera)" if side_view else ""],
 	])
@@ -545,6 +532,6 @@ func _shared_settings() -> String:
 	var gap_i: int = s.gap
 	var drift_i: int = s.drift
 	var hl_i: int = s.half_life
-	return "Lane %d: float gap %.2f R%s, shadow %s, drift %d deg, half-life %.2fs" % [
-		selected + 1, FLOAT_GAPS[gap_i], " + hover" if s.hover else "", "on" if s.shadow else "off",
+	return "Lane %d: float gap %.2f R%s, drift %d deg, half-life %.2fs" % [
+		selected + 1, FLOAT_GAPS[gap_i], " + hover" if s.hover else "",
 		DRIFT_ANGLES[drift_i], DRIFT_HALF_LIVES[hl_i]]
