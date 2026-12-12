@@ -74,6 +74,10 @@ _Avoid_: resources, currency, loot
 A one-off burst of Repel from Rubbley in all directions, triggered on Rubbley himself. It shoves nearby bodies away and stuns enemies.
 _Avoid_: shockwave, flick
 
+**Stunned**:
+A body that can't act for a short time. A Repel Pulse is one cause of it, not the only one.
+_Avoid_: dazed, frozen, disabled
+
 **Spin**:
 A brief shield all the way around Rubbley that deflects whatever hits it. Spin is about timing, not aiming.
 _Avoid_: deflector (as the move's name), parry
@@ -149,5 +153,5 @@ One named state a Floating Face can show, such as neutral, hurt or talking. It m
 _Avoid_: emotion, mood, emote
 
 **Reaction**:
-A Character's named response to something that happens to it, such as being hit, captured into Orbit or breaking apart. One Reaction sets the Expression, the body animation and where the eyes look, all together.
+A Character's named response to something that happens to it or something it does, such as being hit, captured into Orbit, using Spin or breaking apart. One Reaction sets the Expression, the body animation and where the eyes look, all together.
 _Avoid_: emote, animation event
