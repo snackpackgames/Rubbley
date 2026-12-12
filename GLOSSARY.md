@@ -148,6 +148,10 @@ _Avoid_: NPC, actor, creature
 A flat 2D face that hovers just off one side of a body, showing its current Expression. It is a separate layer, not painted onto the body's surface. Any body can have one; Rubbley, planets and large enemies are the usual cases.
 _Avoid_: decal, face texture, portrait, face (unqualified)
 
+**Face Style**:
+A set of face parts (eyes, pupils, brows, mouths) and the Expressions built from them. A shared style is worn by many Characters, each tinting and scaling it; a bespoke style belongs to one Character, such as Rubbley or a boss.
+_Avoid_: face skin, face theme, face set
+
 **Expression**:
 One named state a Floating Face can show, such as neutral, hurt or talking. It may be a single still or a short loop.
 _Avoid_: emotion, mood, emote
