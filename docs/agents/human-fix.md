@@ -4,9 +4,9 @@
 
 These markers record what people fix in agent-produced work and which routine and prompt version produced it. The weekly factory metrics report reads them and scores agent output quality. When a kind of fix keeps recurring, it becomes a prompt, skill or lint change, and later reports show whether that change helped. The decisions are in [Human-fix and agent-provenance tracking for Rubbley](https://github.com/snackpackgames/Rubbley/issues/186), and the port is planned in [`2026-12-08-afk-pipeline-port-plan.md`](../plans/2026-12-08-afk-pipeline-port-plan.md).
 
-The routine prompts write these markers from the start. The tools that read and post them arrive in later phases of that plan: `scripts/human_fix.py` and the `/log-fix` skill in phase 9, and the factory metrics report in phase 10. Until then, the markers are written by hand in exactly the forms below.
+The routine prompts write these markers from the start. `scripts/human_fix.py` and the `/log-fix` skill post and read them. The factory metrics report that scores them arrives in phase 10 of that plan.
 
-Once it lands, `scripts/human_fix.py` defines the allowed values and reads and writes all three markers. All three are versioned: a change of meaning bumps `v1`, and the report keeps reading old versions.
+`scripts/human_fix.py` defines the allowed values and reads and writes all three markers. All three are versioned: a change of meaning bumps `v1`, and the report keeps reading old versions.
 
 ## `human-fix v1`: one comment per fix
 
@@ -21,7 +21,7 @@ Posted by the `/log-fix` skill on the agent PR whose work was corrected:
 - **Fix commit:** `sha=<commit>` optionally names it.
 - **One fix per comment:** two unrelated fixes in one push are two comments.
 
-**When to log:** the agent offers `/log-fix` after a session pushes a fix to an `agent-authored` PR, opens a follow-up that fixes merged agent work, or applies the change requests from a playtest (see [Playtests](#playtests)). Phase 9 puts that offer in the AFK pipeline section of `AGENTS.md`. People can run it any time.
+**When to log:** the agent offers `/log-fix` after a session pushes a fix to an `agent-authored` PR, opens a follow-up that fixes merged agent work, or applies the change requests from a playtest (see [Playtests](#playtests)). The offer is in the AFK pipeline section of `AGENTS.md`. People can run it any time.
 
 ### Kinds
 
