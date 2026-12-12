@@ -140,6 +140,29 @@ func test_a_late_second_finger_does_not_pair() -> void:
 	assert_array(_names()).contains_exactly([&"spin"])
 
 
+## A swipe that starts where swipes aren't allowed, off Rubbley, is not a rub: it doesn't
+## Spin, and the finger can still pair.
+func test_a_swipe_off_rubbley_does_not_spin() -> void:
+	_recogniser.swipe_allowed = func(_at: Vector2) -> bool:
+		return false
+	_recogniser.press(0, Vector2(0, 200), 0.0)
+	_swipe(0, Vector2(0, 200), Vector2(100, 200), 0.0, 0.05)
+	_recogniser.press(1, Vector2(300, 200), 0.09)
+	_pinch(Vector2(100, 200), Vector2(300, 200), 60.0)
+	assert_array(_names()).contains_exactly([&"in"])
+
+
+## Only a finger that goes down where swipes are allowed, on Rubbley, Spins.
+func test_only_a_finger_down_on_rubbley_spins() -> void:
+	_recogniser.swipe_allowed = func(at: Vector2) -> bool:
+		return at.x < 200.0
+	_recogniser.press(0, Vector2(300, 100), 0.0)
+	_swipe(0, Vector2(300, 100), Vector2(100, 100), 0.0, 0.1)
+	_recogniser.press(1, Vector2(100, 300), 1.0)
+	_swipe(1, Vector2(100, 300), Vector2(300, 300), 1.0, 0.1)
+	assert_array(_names()).contains_exactly([&"spin"])
+
+
 ## A second finger inside the window cancels the first finger's swipe.
 func test_a_paired_finger_does_not_swipe() -> void:
 	_two_fingers_down(Vector2(100, 200), Vector2(300, 200))

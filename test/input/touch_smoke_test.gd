@@ -1,8 +1,8 @@
 extends SimulationTestSuite
 ## Touch end to end (ADRs 0012, 0013): real InputEvents through [method Input.parse_input_event]
 ## reach Move Input's frame. A pinch-in places a Gravity Well at the pinch centre, even on
-## Rubbley, a long press on Rubbley Attracts on self, a pinch-out fires Repel, a swipe
-## fires Spin and a two-finger drag Nudges.
+## Rubbley, a long press on Rubbley Attracts on self, a pinch-out fires Repel, a swipe on
+## Rubbley fires Spin and a two-finger drag Nudges.
 
 const RUBBLEY_SCENE := preload("res://game/bodies/rubbley/rubbley.tscn")
 const RIG_SCENE := preload("res://game/camera/camera_rig.tscn")
@@ -88,7 +88,7 @@ func test_a_long_press_on_rubbley_attracts_on_self() -> void:
 
 ## A long press in empty space places no Gravity Well.
 func test_a_long_press_in_empty_space_places_no_well() -> void:
-	var at := _rig.camera.unproject_position(Vector3(6, 0, 3))
+	var at := _rig.camera.unproject_position(Vector3(12, 0, 6))
 	_touch(0, true, at)
 	await _attract_states_for_wall_s(_long_press_s() + SETTLE_S)
 	_touch(0, false, at)
@@ -98,7 +98,7 @@ func test_a_long_press_in_empty_space_places_no_well() -> void:
 
 ## A pinch-out fires one Repel, and never Attracts or shows the reticle.
 func test_a_pinch_out_fires_repel() -> void:
-	var centre := _rig.camera.unproject_position(Vector3(6, 0, 3))
+	var centre := _rig.camera.unproject_position(Vector3(12, 0, 6))
 	var a := centre + Vector2(-40, 0)
 	var b := centre + Vector2(40, 0)
 	_touch(0, true, a)
@@ -137,7 +137,7 @@ func test_a_touch_cancel_interrupts_a_long_press() -> void:
 	states.append_array(await _attract_states_over(SETTLE_S))
 	var reticle_shown := MoveInputService.instance.reticle.visible
 	var old_spins := await _swipe_spins(0, resting_at, false)
-	var new_spins := await _swipe_spins(2, Vector2(200, 300), true)
+	var new_spins := await _swipe_spins(2, at, true)
 
 	assert_array(states).contains([MoveInputFrame.Attract.PRESSED])
 	assert_array(states).contains([MoveInputFrame.Attract.RELEASED])
@@ -147,18 +147,33 @@ func test_a_touch_cancel_interrupts_a_long_press() -> void:
 	assert_int(new_spins).is_equal(1)
 
 
-## A one-finger swipe fires one Spin.
-func test_a_swipe_fires_spin() -> void:
-	var at := Vector2(200, 200)
-	_touch(0, true, at)
-	var fired := 0
-	for step in range(1, GESTURE_FRAMES + 1):
-		_drag(0, at + Vector2(30 * step, 0))
-		await get_tree().physics_frame
-		fired += int(_frame().spin_fired)
-	_touch(0, false, at)
-	await step_seconds(SETTLE_S)
-	assert_int(fired).is_equal(1)
+## A one-finger swipe that starts on Rubbley fires one Spin.
+func test_a_swipe_on_rubbley_fires_spin() -> void:
+	var at := _rig.camera.unproject_position(_rubbley.global_position)
+	assert_int(await _lone_swipe_spins(at)).is_equal(1)
+
+
+## A swipe that starts just past Rubbley's edge, inside his generous touch radius,
+## still Spins.
+func test_a_swipe_just_off_rubbley_still_spins() -> void:
+	var tuning := MoveInputService.instance.tuning
+	var screen := get_viewport().get_visible_rect().size
+	var unit_px := minf(screen.x, screen.y) / 2.0
+	var collider := _rubbley.get_node("Collider") as CollisionShape3D
+	var radius_m := (collider.shape as SphereShape3D).radius
+	var centre := _rig.camera.unproject_position(_rubbley.global_position)
+	var edge := _rig.camera.unproject_position(
+		_rubbley.global_position + _rig.camera.global_basis.x * radius_m,
+	)
+	var past_edge_px := tuning.rubbley_touch_radius * unit_px * 0.8
+	var at := centre + Vector2(0, centre.distance_to(edge) + past_edge_px)
+	assert_int(await _lone_swipe_spins(at)).is_equal(1)
+
+
+## A one-finger swipe that starts off Rubbley doesn't Spin, so it can't steal a pinch.
+func test_a_swipe_off_rubbley_does_not_spin() -> void:
+	var at := _rig.camera.unproject_position(Vector3(12, 0, 6))
+	assert_int(await _lone_swipe_spins(at)).is_equal(0)
 
 
 ## Two fingers dragged up together Nudge up, and Nudge springs back when they lift.
@@ -194,6 +209,15 @@ func _swipe_spins(index: int, from: Vector2, press_first: bool) -> int:
 		_drag(index, from + Vector2(30 * step, 0))
 		await get_tree().physics_frame
 		fired += int(_frame().spin_fired)
+	return fired
+
+
+# Swipes a lone finger 0 right from [param at], lifts it, and returns how many Spins
+# fired.
+func _lone_swipe_spins(at: Vector2) -> int:
+	var fired := await _swipe_spins(0, at, true)
+	_touch(0, false, at)
+	await step_seconds(SETTLE_S)
 	return fired
 
 

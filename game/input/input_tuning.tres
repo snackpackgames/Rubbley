@@ -26,3 +26,4 @@ nudge_full_drag = 0.4
 long_press_s = 0.35
 long_press_slop = 0.05
 touch_hit_radius = 0.18
+rubbley_touch_radius = 0.3

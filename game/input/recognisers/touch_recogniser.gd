@@ -3,16 +3,18 @@ extends RefCounted
 ## Recognises the touch moves from timestamped touch events (ADRs 0012, 0013). Uses no
 ## Node and no [Input], so it runs headless.
 ## [br][br]
-## Fingers are allocated as ADR 0013 lays out. A finger going down is a swipe candidate,
-## and swipes a Spin once it moves far and fast enough. A second finger down within the
-## second-finger window of a swipe candidate pairs with it instead, while no pair is
-## active. The pair is classified once, early, and locked until lift: if the gap
+## Fingers are allocated as ADR 0013 lays out. A finger going down on its own is a swipe
+## candidate. If [member swipe_allowed] allows where it went down, which Move Input
+## allows only on Rubbley, it swipes a Spin, a rub on him, once it moves far and fast
+## enough, so a pinch away from Rubbley is never read as a rub. A second finger down
+## within the second-finger window of a swipe candidate pairs with it instead, while no
+## pair is active. The pair is classified once, early, and locked until lift: if the gap
 ## between the fingers changes first it is a pinch, and if their midpoint moves first it
 ## is a Nudge. A pinch-in places a Gravity Well and a pinch-out fires Repel, both at the
 ## moment of classification, aimed at the pinch centre. When either paired finger lifts,
 ## the pair ends (and with it the Nudge), and the other finger is ignored until it lifts
-## too. Any finger down while a pair is active is a swipe
-## candidate only, so a third finger can Spin.
+## too. Any finger down while a pair is active is a swipe candidate only, so a third
+## finger on Rubbley can Spin.
 ## [br][br]
 ## A swipe candidate that stays within the long-press slop of where it went down for the
 ## long-press time is a long press, once [method advance] reaches that time, if
@@ -46,6 +48,10 @@ var unit_px := 1.0
 ## long press from one that lands later.
 var long_press_allowed: Callable = func(_at: Vector2) -> bool:
 	return true
+## Whether a finger going down at a point in pixels may swipe a Spin. Move Input allows
+## only Rubbley, so a pinch whose first finger moves fast is never read as a rub.
+var swipe_allowed: Callable = func(_at: Vector2) -> bool:
+	return true
 
 var _tuning: InputTuning
 # Each finger down, by touch index.
@@ -65,6 +71,7 @@ func press(index: int, position: Vector2, time_s: float) -> void:
 	if _fingers.has(index):
 		release(index)
 	var finger := Finger.new(position, time_s)
+	finger.can_swipe = swipe_allowed.call(position)
 	var partner := -1 if _pair != null else _partner_for(time_s)
 	_fingers[index] = finger
 	if partner >= 0:
@@ -89,7 +96,8 @@ func drag(index: int, position: Vector2, time_s: float) -> void:
 		finger.swipe_from = position
 	match finger.role:
 		Finger.Role.SWIPE_CANDIDATE:
-			if finger.swipe_from.distance_to(position) / unit_px >= _tuning.swipe_distance:
+			var swept := finger.swipe_from.distance_to(position) / unit_px
+			if finger.can_swipe and swept >= _tuning.swipe_distance:
 				finger.role = Finger.Role.IGNORED
 				spin_swiped.emit()
 		Finger.Role.PAIRED:
@@ -211,7 +219,7 @@ class Finger:
 
 	## What the finger is doing.
 	enum Role {
-		## On its own, and may still swipe a Spin.
+		## On its own, and may still swipe a Spin if [member can_swipe], long-press or pair.
 		SWIPE_CANDIDATE,
 		## One of the active pair.
 		PAIRED,
@@ -233,6 +241,8 @@ class Finger:
 	var swipe_from: Vector2
 	## Where the finger went down.
 	var down_at: Vector2
+	## Whether the finger went down where it may swipe a Spin: on Rubbley.
+	var can_swipe := true
 	## Whether the finger has moved past the long-press slop, or was refused a long
 	## press, so it can't long-press.
 	var long_press_ruled_out := false

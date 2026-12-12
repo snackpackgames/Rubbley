@@ -2,20 +2,20 @@ class_name MoveInputService
 extends Node
 ## Move Input, the autoload every control scheme feeds (ADR 0013). Once per physics tick, before
 ## gameplay, it latches the scheme's presses into one [MoveInputFrame]. Mouse + keyboard bind named
-## [InputMap] actions and aim with the mouse. Touch goes through a [TouchRecogniser]: a swipe is
-## Spin, a pinch-in a Gravity Well, a pinch-out Repel and a two-finger drag Nudge, aimed at the
-## pinch centre, and a long press on Rubbley or a glowing body Attracts it, aimed where the finger
-## went down. A touch aim forgives by a hit radius that the [TouchReticle] shows. Both aim by a ray
-## from the camera the [CameraRig] registers onto the Play Plane. A controller Attracts and Repels
-## with the triggers, with hysteresis ([TriggerPress]), Spins with any face button, Nudges with the
-## right stick and aims with a [ControllerAim] cursor around the Rubbley that registers himself,
-## which the [AimCursor] shows. Every scheme is live at once. The mouse or a pinch takes the aim for
-## its scheme, and any controller input takes it for the controller, so a trigger pulled with the
-## stick at rest fires on Rubbley. Focus loss, pause, an open menu, a level unload, a touch cancel
-## or a controller disconnect interrupt it: every move is released, fingers then down are ignored
-## until they lift, and other input is swallowed until no button, key or trigger is held. Callers
-## reach it through [member instance], typed, since Godot types a scene autoload's global only as
-## its root's base type.
+## [InputMap] actions and aim with the mouse. Touch goes through a [TouchRecogniser]: a swipe that
+## starts on Rubbley is Spin, a pinch-in a Gravity Well, a pinch-out Repel and a two-finger drag
+## Nudge, aimed at the pinch centre, and a long press on Rubbley or a glowing body Attracts it,
+## aimed where the finger went down. A touch aim forgives by a hit radius that the [TouchReticle]
+## shows. Both aim by a ray from the camera the [CameraRig] registers onto the Play Plane. A
+## controller Attracts and Repels with the triggers, with hysteresis ([TriggerPress]), Spins with
+## any face button, Nudges with the right stick and aims with a [ControllerAim] cursor around the
+## Rubbley that registers himself, which the [AimCursor] shows. Every scheme is live at once. The
+## mouse or a pinch takes the aim for its scheme, and any controller input takes it for the
+## controller, so a trigger pulled with the stick at rest fires on Rubbley. Focus loss, pause, an
+## open menu, a level unload, a touch cancel or a controller disconnect interrupt it: every move is
+## released, fingers then down are ignored until they lift, and other input is swallowed until no
+## button, key or trigger is held. Callers reach it through [member instance], typed, since Godot
+## types a scene autoload's global only as its root's base type.
 
 ## A control scheme, as the owner of the aim.
 enum Scheme {
@@ -99,6 +99,7 @@ func _ready() -> void:
 	Input.joy_connection_changed.connect(_on_joy_connection_changed)
 	_touch = TouchRecogniser.new(tuning)
 	_touch.long_press_allowed = _is_on_attractable
+	_touch.swipe_allowed = _is_on_rubbley
 	_touch.spin_swiped.connect(_latch.fire_spin)
 	_touch.pinched_in.connect(_on_pinched_in)
 	_touch.pinched_out.connect(_on_pinched_out)
@@ -138,6 +139,7 @@ func _physics_process(delta: float) -> void:
 	_aim_controller()
 	var aim := _play_plane_point(_pointer)
 	var hit_radius_m := 0.0
+	var rubbley_hit_radius_m := 0.0
 	_cursor_shown = false
 	# The one place the aim's owner decides how it aims and what shows.
 	match _aim_scheme:
@@ -148,10 +150,12 @@ func _physics_process(delta: float) -> void:
 		Scheme.TOUCH:
 			_cursor_fade.hide_now()
 			hit_radius_m = _metres_across(_pointer, _touch_hit_radius_px())
+			rubbley_hit_radius_m = _metres_across(_pointer, _rubbley_touch_radius_px())
 		_:
 			_cursor_fade.hide_now()
 	frame = _latch.tick(aim, nudge, _anything_held())
 	frame.aim_hit_radius_m = hit_radius_m
+	frame.aim_rubbley_hit_radius_m = rubbley_hit_radius_m
 
 
 func _exit_tree() -> void:
@@ -232,7 +236,7 @@ func unregister_camera(camera: Camera3D) -> void:
 
 ## Makes [param rubbley] the one a controller aims around, and at when its stick is at
 ## rest, with [param sphere] his collider's shape, whose radius decides when a long press
-## is on him. Rubbley calls it on entering the tree.
+## or a rub is on him. Rubbley calls it on entering the tree.
 func register_rubbley(rubbley: Node3D, sphere: SphereShape3D) -> void:
 	_rubbley = rubbley
 	_rubbley_sphere = sphere
@@ -297,8 +301,21 @@ func _is_on_attractable(screen_point: Vector2) -> bool:
 		positions,
 		radii,
 		_metres_across(screen_point, _touch_hit_radius_px()),
+		_metres_across(screen_point, _rubbley_touch_radius_px()),
 	)
 	return target.kind != AimTarget.Kind.EMPTY_SPACE
+
+
+# Whether [param screen_point] is on Rubbley, forgiving a finger by his touch radius, so
+# only a finger that goes down on him can rub a Spin.
+func _is_on_rubbley(screen_point: Vector2) -> bool:
+	if _rubbley == null or _camera == null:
+		return false
+	var past_edge_m := (
+		_flat(_play_plane_point(screen_point)).distance_to(_flat(_rubbley.global_position))
+		- _rubbley_sphere.radius
+	)
+	return past_edge_m <= _metres_across(screen_point, _rubbley_touch_radius_px())
 
 
 # A long press Attracts only on Rubbley or a glowing body, never placing a Gravity Well.
@@ -321,6 +338,11 @@ func _aim_by_touch(at: Vector2) -> void:
 # The clock touch events are timestamped on, in seconds.
 func _now_s() -> float:
 	return Time.get_ticks_usec() / 1_000_000.0
+
+
+# How far past Rubbley's edge a finger still counts as on him, in pixels.
+func _rubbley_touch_radius_px() -> float:
+	return maxf(tuning.rubbley_touch_radius, tuning.touch_hit_radius) * _unit_px
 
 
 # How far a pinch centre or a long press forgives, in pixels.

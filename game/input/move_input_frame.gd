@@ -33,5 +33,8 @@ var aim := Vector3.ZERO
 ## may be and still count as under it: forgiveness for an imprecise aim such as a
 ## finger's, and 0 for a precise one.
 var aim_hit_radius_m := 0.0
+## Like [member aim_hit_radius_m], but for Rubbley's edge alone: larger for a finger, so
+## he is easy to touch.
+var aim_rubbley_hit_radius_m := 0.0
 ## The Nudge in screen terms, x right and y up, length up to 1.
 var nudge := Vector2.ZERO

@@ -126,5 +126,40 @@ func test_an_aim_inside_a_body_beats_a_forgiven_rubbley() -> void:
 	assert_int(target.kind).is_equal(AimTarget.Kind.CELESTIAL_BODY)
 
 
+## Rubbley's own, larger hit radius picks him from past the shared one.
+func test_rubbleys_hit_radius_reaches_further() -> void:
+	# 2.5 m outside Rubbley: past a 1 m hit radius, inside his 3 m one.
+	var aim := Vector3(13.5, 0, 0)
+	var target := AimTarget.resolve(
+		aim,
+		RUBBLEY_AT,
+		RUBBLEY_RADIUS_M,
+		BODY_POSITIONS,
+		BODY_RADII,
+		1.0,
+		3.0,
+	)
+	assert_int(target.kind).is_equal(AimTarget.Kind.RUBBLEY)
+
+
+## Rubbley's extra hit radius counts his edge as nearer than a forgiven body's.
+func test_rubbleys_hit_radius_beats_a_nearer_forgiven_body() -> void:
+	var positions: PackedVector3Array = [Vector3(16, 0, 0)]
+	var radii: PackedFloat64Array = [2.0]
+	# 2.5 m outside Rubbley, less his 2 m extra, against 0.5 m outside the body.
+	var aim := Vector3(13.5, 0, 0)
+	var target := AimTarget.resolve(aim, RUBBLEY_AT, RUBBLEY_RADIUS_M, positions, radii, 1.0, 3.0)
+	assert_int(target.kind).is_equal(AimTarget.Kind.RUBBLEY)
+
+
+## An aim squarely inside a body still picks it inside Rubbley's larger hit radius.
+func test_an_aim_inside_a_body_beats_rubbleys_hit_radius() -> void:
+	var positions: PackedVector3Array = [Vector3(14, 0, 0)]
+	var radii: PackedFloat64Array = [1.0]
+	var aim := Vector3(13.5, 0, 0)
+	var target := AimTarget.resolve(aim, RUBBLEY_AT, RUBBLEY_RADIUS_M, positions, radii, 1.0, 3.0)
+	assert_int(target.kind).is_equal(AimTarget.Kind.CELESTIAL_BODY)
+
+
 func _resolve(aim: Vector3) -> AimTarget:
 	return AimTarget.resolve(aim, RUBBLEY_AT, RUBBLEY_RADIUS_M, BODY_POSITIONS, BODY_RADII)

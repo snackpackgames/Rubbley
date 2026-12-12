@@ -70,7 +70,12 @@ func _physics_process(delta: float) -> void:
 	match frame.attract:
 		MoveInputFrame.Attract.PRESSED:
 			_end_attract()
-			_start_attract(frame.aim, frame.aim_hit_radius_m, frame.attract_needs_body)
+			_start_attract(
+				frame.aim,
+				frame.aim_hit_radius_m,
+				frame.aim_rubbley_hit_radius_m,
+				frame.attract_needs_body,
+			)
 		MoveInputFrame.Attract.HELD:
 			pass
 		_:
@@ -80,7 +85,7 @@ func _physics_process(delta: float) -> void:
 	if frame.well_placed:
 		_try_place_gravity_well(frame.aim)
 	if frame.repel_fired:
-		_repel(frame.aim, frame.aim_hit_radius_m)
+		_repel(frame.aim, frame.aim_hit_radius_m, frame.aim_rubbley_hit_radius_m)
 	if frame.spin_fired:
 		_spin()
 
@@ -100,10 +105,15 @@ func attract_target() -> Targetable:
 	return _attract_target if is_instance_valid(_attract_target) else null
 
 
-func _start_attract(aim: Vector3, hit_radius_m: float, needs_body: bool) -> void:
+func _start_attract(
+	aim: Vector3,
+	hit_radius_m: float,
+	rubbley_hit_radius_m: float,
+	needs_body: bool,
+) -> void:
 	var stats := live_stats.effective
 	var targetables := Targetable.all_in(get_tree())
-	var target := _target_under(aim, hit_radius_m, targetables)
+	var target := _target_under(aim, hit_radius_m, rubbley_hit_radius_m, targetables)
 	match target.kind:
 		AimTarget.Kind.RUBBLEY:
 			_refuse_if_empty()
@@ -135,10 +145,10 @@ func _drain_attract(delta: float) -> void:
 		_end_attract()
 
 
-func _repel(aim: Vector3, hit_radius_m: float) -> void:
+func _repel(aim: Vector3, hit_radius_m: float, rubbley_hit_radius_m: float) -> void:
 	var stats := live_stats.effective
 	var targetables := Targetable.all_in(get_tree())
-	var target := _target_under(aim, hit_radius_m, targetables)
+	var target := _target_under(aim, hit_radius_m, rubbley_hit_radius_m, targetables)
 	var cost := stats.repel_cost
 	if target.kind == AimTarget.Kind.RUBBLEY:
 		cost = stats.repel_pulse_cost
@@ -189,9 +199,15 @@ func _refuse_if_empty() -> void:
 		move_refused.emit()
 
 
-# What is under [param aim], forgiving [param hit_radius_m], with [param targetables] as
-# the glowing bodies to pick from.
-func _target_under(aim: Vector3, hit_radius_m: float, targetables: Array[Targetable]) -> AimTarget:
+# What is under [param aim], forgiving [param hit_radius_m], and
+# [param rubbley_hit_radius_m] around Rubbley, with [param targetables] as the glowing
+# bodies to pick from.
+func _target_under(
+	aim: Vector3,
+	hit_radius_m: float,
+	rubbley_hit_radius_m: float,
+	targetables: Array[Targetable],
+) -> AimTarget:
 	var positions := PackedVector3Array()
 	var radii := PackedFloat64Array()
 	for targetable in targetables:
@@ -199,7 +215,15 @@ func _target_under(aim: Vector3, hit_radius_m: float, targetables: Array[Targeta
 		radii.append(targetable.radius_m())
 	var sphere := collider.shape as SphereShape3D
 	var rubbley_at := gravity_body.body.global_position
-	return AimTarget.resolve(aim, rubbley_at, sphere.radius, positions, radii, hit_radius_m)
+	return AimTarget.resolve(
+		aim,
+		rubbley_at,
+		sphere.radius,
+		positions,
+		radii,
+		hit_radius_m,
+		rubbley_hit_radius_m,
+	)
 
 
 # Gives every gravity body in range of [param centre], except [param spared], a radial
