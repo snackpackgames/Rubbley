@@ -9,7 +9,10 @@
 ## (ADR 0022). The face is the billboarded, floating card settled in Rubbley#62.
 ##
 ## Run: godot --path . res://prototypes/break_apart/break_apart.tscn
-## Keys: Space break all   J hold all / release   P pause auto-loop   K body kind
+## Round 2 (user call): Rubbley rumbles then bursts; enemies and planets snappy-pop.
+## Each lane has its own body kind.
+##
+## Keys: Space break all   J hold all / release   P pause auto-loop   K lane's body kind
 ##       1-4 pick a lane   X copy this lane to all lanes
 ##       Q beat length   W shake   A shake ramps up   I swell   E face dissolve
 ##       D dissolve time   R chunk count   T chunk size   Y scatter speed
@@ -102,6 +105,7 @@ class Character:
 	var face: MeshInstance3D
 	var label: Label
 	var body_mat: StandardMaterial3D
+	var kind := 0
 	# alive, beat, held, popped
 	var state := "alive"
 	var t := 0.0
@@ -120,7 +124,6 @@ class Character:
 
 var selected := 0
 var paused := false
-var kind := 0
 
 var _rng := RandomNumberGenerator.new()
 var _time := 0.0
@@ -161,15 +164,17 @@ func _build_world() -> void:
 	add_child(layer)
 
 	var presets: Array[LaneSettings] = [
-		LaneSettings.new("A  snappy pop", 1, 2, 1, 2, 2, 1, 3, 1),
-		LaneSettings.new("B  rumble then burst", 3, 3, 2, 1, 3, 1, 2, 2),
-		LaneSettings.new("C  heavy crumble", 2, 1, 0, 0, 1, 3, 1, 3),
-		LaneSettings.new("D  float-away ghost", 2, 2, 1, 3, 2, 1, 2, 2),
+		LaneSettings.new("rumble then burst", 3, 3, 2, 1, 3, 1, 2, 2),
+		LaneSettings.new("snappy pop", 1, 2, 1, 2, 2, 1, 3, 1),
+		LaneSettings.new("snappy pop", 1, 2, 1, 2, 2, 1, 3, 1),
+		LaneSettings.new("snappy pop", 1, 2, 1, 2, 2, 1, 3, 1),
 	]
+	var lane_kinds: Array[int] = [0, 0, 1, 2]
 	for i in LANE_X.size():
 		var c := Character.new()
 		c.lane = i
 		c.settings = presets[i]
+		c.kind = lane_kinds[i]
 		c.root = Node3D.new()
 		c.root.position = Vector3(LANE_X[i], 0, 0)
 		add_child(c.root)
@@ -228,20 +233,20 @@ func _build_world() -> void:
 	_hud.visible = not OS.get_cmdline_user_args().has("--no-hud")  # for recordings
 
 
-func _radius() -> float:
-	var r: float = KINDS[kind].radius
+func _radius(c: Character) -> float:
+	var r: float = KINDS[c.kind].radius
 	return r
 
 
-func _color() -> Color:
-	var col: Color = KINDS[kind].color
+func _color(c: Character) -> Color:
+	var col: Color = KINDS[c.kind].color
 	return col
 
 
 func _apply_kind() -> void:
 	for c in _chars:
-		c.body_mat.albedo_color = _color()
-		c.visual.scale = Vector3.ONE * _radius()
+		c.body_mat.albedo_color = _color(c)
+		c.visual.scale = Vector3.ONE * _radius(c)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -266,7 +271,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_P:
 			paused = not paused
 		KEY_K:
-			kind = (kind + 1) % KINDS.size()
+			_chars[selected].kind = (_chars[selected].kind + 1) % KINDS.size()
 			_apply_kind()
 		KEY_X:
 			for c in _chars:
@@ -307,21 +312,21 @@ func _start_break(c: Character, held: bool) -> void:
 
 func _pop(c: Character) -> void:
 	var s := c.settings
-	var r := _radius()
+	var r := _radius(c)
 	var center := c.visual.global_position
 	c.state = "popped"
 	c.t = 0.0
 	c.tumble.visible = false
 	c.shake = Vector3.ZERO
 	c.gone_left = LIFETIMES[s.lifetime] + RESPAWN_AFTER_S
-	_spawn_chunks(center, s, r)
+	_spawn_chunks(center, s, r, _color(c))
 	if s.dust:
-		_spawn_dust(center, s, r)
+		_spawn_dust(center, s, r, _color(c))
 	if s.flash:
 		_spawn_flash(center, r * c.scale)
 
 
-func _spawn_chunks(center: Vector3, s: LaneSettings, r: float) -> void:
+func _spawn_chunks(center: Vector3, s: LaneSettings, r: float, color: Color) -> void:
 	var p := GPUParticles3D.new()
 	p.one_shot = true
 	p.explosiveness = 1.0
@@ -358,14 +363,14 @@ func _spawn_chunks(center: Vector3, s: LaneSettings, r: float) -> void:
 	rock.radial_segments = 5
 	rock.rings = 2
 	var rock_mat := StandardMaterial3D.new()
-	rock_mat.albedo_color = _color()
+	rock_mat.albedo_color = color
 	rock_mat.roughness = 0.9
 	rock.material = rock_mat
 	p.draw_pass_1 = rock
 	_add_burst(p, center)
 
 
-func _spawn_dust(center: Vector3, s: LaneSettings, r: float) -> void:
+func _spawn_dust(center: Vector3, s: LaneSettings, r: float, color: Color) -> void:
 	var p := GPUParticles3D.new()
 	p.one_shot = true
 	p.explosiveness = 0.9
@@ -394,7 +399,7 @@ func _spawn_dust(center: Vector3, s: LaneSettings, r: float) -> void:
 	grow_tex.curve = grow
 	pm.scale_curve = grow_tex
 	var ramp := Gradient.new()
-	var dust_col := _color().lerp(Color(0.85, 0.82, 0.78), 0.55)
+	var dust_col := color.lerp(Color(0.85, 0.82, 0.78), 0.55)
 	ramp.set_color(0, Color(dust_col, 0.7))
 	ramp.set_color(1, Color(dust_col, 0.0))
 	var ramp_tex := GradientTexture1D.new()
@@ -479,7 +484,7 @@ func _process(delta: float) -> void:
 
 func _step(c: Character, delta: float) -> void:
 	var s := c.settings
-	var r := _radius()
+	var r := _radius(c)
 	c.t += delta
 	var beat_s := BEATS[s.beat]
 	var swell_target := 1.0
@@ -532,7 +537,7 @@ func _step(c: Character, delta: float) -> void:
 
 func _step_face(c: Character, delta: float) -> void:
 	var s := c.settings
-	var r := _radius()
+	var r := _radius(c)
 	var cam := _camera.global_basis
 	var center := c.visual.global_position
 	var to_cam := (_camera.global_position - center).normalized()
@@ -569,8 +574,9 @@ func _step_face(c: Character, delta: float) -> void:
 	var mode := float(s.dissolve) if c.state == "popped" else 0.0
 	c.face.set_instance_shader_parameter("dissolve_mode", mode)
 
-	c.label.text = "%s%s\nbeat %.2fs  swell %d%%\nshake %.2f R%s\nface: %s %.2fs\n%d chunks %.2f R\n%.0f m/s  %.1fs%s%s" % [
-		"> " if c.lane == selected else "", s.name,
+	var kind_name: String = KINDS[c.kind].name
+	c.label.text = "%s%s: %s\nbeat %.2fs  swell %d%%\nshake %.2f R%s\nface: %s %.2fs\n%d chunks %.2f R\n%.0f m/s  %.1fs%s%s" % [
+		"> " if c.lane == selected else "", kind_name, s.name,
 		BEATS[s.beat], roundi(SWELLS[s.swell] * 100.0), SHAKES[s.shake], " ramp" if s.ramp else "",
 		DISSOLVES[s.dissolve], DISSOLVE_TIMES[s.dissolve_time],
 		COUNTS[s.count], CHUNK_SIZES[s.chunk], SPEEDS[s.speed], LIFETIMES[s.lifetime],
@@ -590,11 +596,11 @@ func _update_blink(delta: float) -> void:
 
 
 func _update_hud() -> void:
-	var kind_name: String = KINDS[kind].name
 	_hud.text = "\n".join([
 		"PROTOTYPE  How should a Character's break-apart look and feel?  (Rubbley#142)",
-		"Body: %s (K)   auto-loop %s (P)   Space break all   J hold all / release" % [
-			kind_name, "paused" if paused else "on"],
+		"Round 2: Rubbley rumbles then bursts; enemies and planets snappy-pop",
+		"Auto-loop %s (P)   Space break all   J hold all / release   K lane's body kind" % [
+			"paused" if paused else "on"],
 		"Keys for the selected lane (1-4, X copies it to all): Q beat  W shake  A ramp  I swell",
 		"      E face dissolve  D dissolve time  R chunks  T chunk size  Y speed  U lifetime  F flash  G dust",
 	])
