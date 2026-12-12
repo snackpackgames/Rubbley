@@ -42,6 +42,8 @@ const SPIN_HOLD_F := 1
 const SPIN_TWIST_S := 0.45
 const SPIN_TURNS := 2.0
 const SPIN_COUNTER_DEG := 14.0
+# How far along the view axis a Spin must turn for the face to roll with it at all.
+const SPIN_FACE_MIN_ALONG_VIEW := 0.25
 
 # Event loop: [time in loop, event]
 const LOOP_S := 12.5
@@ -398,9 +400,15 @@ func _step_body(c: Character, delta: float) -> void:
 		else:
 			c.spin_t = -1.0
 	c.spin_basis = Basis(c.spin_axis, spin_angle)
-	# How much of the Spin turns about the view axis (what a face could roll with).
+	# How much of the Spin turns about the view axis (what a face could roll with),
+	# rounded to whole turns so the face lands upright. It rides the Spin's own ease-out,
+	# so it slows into upright instead of snapping back when the Spin ends.
 	var view := _camera.global_basis.z
-	c.spin_roll = spin_angle * c.spin_axis.dot(view)
+	var along_view := c.spin_axis.dot(view)
+	var face_turns := 0.0
+	if absf(along_view) > SPIN_FACE_MIN_ALONG_VIEW:
+		face_turns = signf(along_view) * maxf(1.0, roundf(SPIN_TURNS * absf(along_view)))
+	c.spin_roll = spin_angle * face_turns / SPIN_TURNS
 
 	c.visual.basis = _squash_basis(c.squash_axis, c.squash).scaled(Vector3.ONE * (c.radius / BODY_RADIUS)) * c.spin_basis
 
