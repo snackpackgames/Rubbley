@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://bfaceplace62p"]
+
+[ext_resource type="Script" path="res://prototypes/face_placement/face_placement.gd" id="1_fp"]
+
+[node name="FacePlacement" type="Node3D"]
+script = ExtResource("1_fp")
