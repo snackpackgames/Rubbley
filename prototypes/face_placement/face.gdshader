@@ -14,6 +14,7 @@ uniform float pupil_reach = 0.05;
 instance uniform vec4 frames = vec4(0.0, 8.0, 10.0, 15.0);
 instance uniform vec2 gaze = vec2(0.0);
 instance uniform vec4 tint : source_color = vec4(1.0);
+instance uniform float silhouette = 0.0;  // 1 = flat tint (the face's shadow)
 
 vec4 cell(float idx, vec2 uv) {
 	if (idx < 0.0 || any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)))) {
@@ -35,6 +36,6 @@ void fragment() {
 	col = over(col, vec4(pup.rgb, pup.a * white));
 	col = over(col, cell(frames.z, uv));
 	col = over(col, cell(frames.w, uv));
-	ALBEDO = col.rgb * tint.rgb;
+	ALBEDO = mix(col.rgb * tint.rgb, tint.rgb, silhouette);
 	ALPHA = col.a * tint.a;
 }

@@ -6,27 +6,34 @@
 ## Each lane's settings can be changed live. Body animation follows Rubbley#59: a
 ## `Visual` pivot carries squash and Spin, and a `Tumble` node under it rolls the mesh.
 ## The face is a camera-facing quad (Rubbley#58) with the layered parts from Rubbley#61.
+## Round 2 (user feedback): the face floats off the surface and is always billboarded
+## to the camera. It never squashes, skews, foreshortens or goes round the back.
+## The body's squash and swell only move it; a soft shadow of the face on the body
+## sells the gap.
 ##
 ## Run: godot --path . res://prototypes/face_placement/face_placement.tscn
 ## Keys: 1/2/3 pick a lane   Q drift angle   W drift half-life   E tumble response
-##       R squash mode   T Spin mode   F foreshorten   L drift toward look/move
+##       R float gap   T Spin mode   F face shadow   B hover bob   L drift toward look/move
 ##       H hit   S spin   G grow   P pause the event loop   M orb follows mouse
+##       V side view (debug only: shows the float gap in profile)
 extends Node3D
 
 const PARTS_ATLAS := preload("res://prototypes/face_placement/parts_atlas.png")
 const FACE_SHADER := preload("res://prototypes/face_placement/face.gdshader")
 
 const BODY_RADIUS := 1.0
-const FACE_SIZE := 1.25  # quad side at radius 1, before any squash
-const FACE_PULL := 0.45  # pull toward the camera, times the radius, so the body edge never eats the face
+const FACE_SIZE := 1.15  # quad side at radius 1
+const FACE_CLEARANCE := 0.03  # extra pull toward the camera so the card never clips the body
 const LANE_X: Array[float] = [-4.6, 0.0, 4.6]
 const GAZE_RANGE_M := 4.0
 
 const DRIFT_ANGLES: Array[float] = [0.0, 10.0, 20.0, 30.0, 45.0]
 const DRIFT_HALF_LIVES: Array[float] = [0.03, 0.08, 0.15, 0.3, 0.6]
 const TUMBLE_MODES := ["ignore", "bobble", "drag"]
-const SQUASH_MODES := ["with body", "half", "keep shape"]
-const SPIN_MODES := ["stays", "rolls", "rides round"]
+const FLOAT_GAPS: Array[float] = [0.1, 0.25, 0.4, 0.7, 1.0]  # off the surface, times the radius
+const SPIN_MODES := ["stays", "rolls"]
+const HOVER_AMPLITUDE := 0.06  # times the radius
+const HOVER_HZ := 0.6
 
 # Spin windup from Rubbley#60, in 60 fps frames: brake, counter-twist, hold. Then the twist.
 const SPIN_BRAKE_F := 2
@@ -51,9 +58,9 @@ const EXPR := {
 const EYE_CLOSED := 4
 
 const PRESETS := [
-	{name = "A  sticker", drift = 1, half_life = 0, tumble = 0, squash = 0, spin = 0, foreshorten = false},
-	{name = "B  lively", drift = 2, half_life = 2, tumble = 1, squash = 1, spin = 1, foreshorten = true},
-	{name = "C  loose mask", drift = 4, half_life = 3, tumble = 2, squash = 2, spin = 2, foreshorten = true},
+	{name = "A  close", gap = 1, drift = 1, half_life = 1, tumble = 0, spin = 0, shadow = true, hover = false},
+	{name = "B  floating", gap = 2, drift = 2, half_life = 2, tumble = 1, spin = 1, shadow = true, hover = true},
+	{name = "C  far", gap = 3, drift = 3, half_life = 3, tumble = 2, spin = 1, shadow = true, hover = true},
 ]
 
 
@@ -65,6 +72,7 @@ class Character:
 	var visual: Node3D
 	var tumble: Node3D
 	var face: MeshInstance3D
+	var shadow: MeshInstance3D
 	var label: Label
 	# squash spring (1 = round), along a world axis
 	var squash := 1.0
@@ -98,6 +106,7 @@ var selected := 0
 var paused := false
 var orb_mouse := false
 var drift_toward_look := true
+var side_view := OS.get_cmdline_user_args().has("--side-view")
 
 var _rng := RandomNumberGenerator.new()
 var _time := 0.0
@@ -106,6 +115,7 @@ var _next_event := 0
 var _next_blink := 1.2
 var _blink_left := 0.0
 var _camera: Camera3D
+var _debug_camera: Camera3D
 var _orb: MeshInstance3D
 var _chars: Array[Character] = []
 var _hud: Label
@@ -135,9 +145,8 @@ func _build_world() -> void:
 	# ADR 0007 angle: fixed yaw, tilted 15 degrees back from top-down, 40 degree FOV.
 	_camera = Camera3D.new()
 	_camera.fov = 40.0
-	_camera.rotation = Vector3(deg_to_rad(15.0 - 90.0), 0.0, 0.0)
 	add_child(_camera)
-	_camera.global_position = Vector3(0, 0, 0.9) - (-_camera.global_basis.z) * 16.0
+	_place_camera()
 
 	var body_mat := StandardMaterial3D.new()
 	body_mat.albedo_color = Color(0.58, 0.47, 0.4)
@@ -180,17 +189,14 @@ func _build_world() -> void:
 			crater.position = dir * 0.88
 			c.tumble.add_child(crater)
 
-		c.face = MeshInstance3D.new()
 		var quad := QuadMesh.new()
 		quad.size = Vector2.ONE
-		c.face.mesh = quad
-		var mat := ShaderMaterial.new()
-		mat.shader = FACE_SHADER
-		mat.set_shader_parameter("atlas", PARTS_ATLAS)
-		c.face.material_override = mat
-		c.face.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		c.face.top_level = true
+		c.face = _make_face_quad(quad, 0)
 		c.root.add_child(c.face)
+		c.shadow = _make_face_quad(quad, -1)
+		c.shadow.set_instance_shader_parameter("tint", Color(0.12, 0.08, 0.07, 0.45))
+		c.shadow.set_instance_shader_parameter("silhouette", 1.0)
+		c.root.add_child(c.shadow)
 
 		c.label = Label.new()
 		c.label.add_theme_font_size_override("font_size", 14)
@@ -220,6 +226,34 @@ func _build_world() -> void:
 	layer.add_child(_hud)
 
 
+func _place_camera() -> void:
+	# The game camera (ADR 0007 angle) always drives the faces. V renders from a
+	# separate low side camera instead, only to see the float gap in profile.
+	_camera.rotation = Vector3(deg_to_rad(15.0 - 90.0), 0.0, 0.0)
+	_camera.global_position = Vector3(0, 0, 0.9) - (-_camera.global_basis.z) * 16.0
+	if _debug_camera == null:
+		_debug_camera = Camera3D.new()
+		_debug_camera.fov = 40.0
+		add_child(_debug_camera)
+		_debug_camera.rotation = Vector3(deg_to_rad(-12.0), deg_to_rad(-35.0), 0.0)
+		_debug_camera.global_position = Vector3(1.0, 0, 0.0) - (-_debug_camera.global_basis.z) * 15.0
+	_debug_camera.current = side_view
+	_camera.current = not side_view
+
+
+func _make_face_quad(quad: QuadMesh, priority: int) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = quad
+	var mat := ShaderMaterial.new()
+	mat.shader = FACE_SHADER
+	mat.set_shader_parameter("atlas", PARTS_ATLAS)
+	mat.render_priority = priority
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.top_level = true
+	return mi
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	if key == null or not key.pressed or key.echo:
@@ -235,11 +269,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_E:
 			s.tumble = (s.tumble + 1) % TUMBLE_MODES.size()
 		KEY_R:
-			s.squash = (s.squash + 1) % SQUASH_MODES.size()
+			s.gap = (s.gap + 1) % FLOAT_GAPS.size()
 		KEY_T:
 			s.spin = (s.spin + 1) % SPIN_MODES.size()
 		KEY_F:
-			s.foreshorten = not s.foreshorten
+			s.shadow = not s.shadow
+		KEY_B:
+			s.hover = not s.hover
 		KEY_L:
 			drift_toward_look = not drift_toward_look
 		KEY_H:
@@ -252,6 +288,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			paused = not paused
 		KEY_M:
 			orb_mouse = not orb_mouse
+		KEY_V:
+			side_view = not side_view
+			_place_camera()
 
 
 func _fire(ev: String) -> void:
@@ -386,10 +425,6 @@ func _badd(a: Basis, b: Basis) -> Basis:
 	return Basis(a.x + b.x, a.y + b.y, a.z + b.z)
 
 
-func _blerp(a: Basis, b: Basis, w: float) -> Basis:
-	return Basis(a.x.lerp(b.x, w), a.y.lerp(b.y, w), a.z.lerp(b.z, w))
-
-
 func _step_face(c: Character, delta: float, target: Vector3) -> void:
 	var s := c.settings
 	var cam := _camera.global_basis
@@ -412,8 +447,7 @@ func _step_face(c: Character, delta: float, target: Vector3) -> void:
 	var d := c.drift
 	if mode == "drag":
 		# The surface under the face drags it along, then it springs back.
-		var n0 := to_cam
-		var surf_v := c.omega.cross(n0 * c.radius)
+		var surf_v := c.omega.cross(to_cam * c.radius)
 		var push := Vector2(surf_v.dot(cam.x), surf_v.dot(cam.y)) * 0.06
 		c.drag_vel += (push - 40.0 * c.drag - 7.0 * c.drag_vel) * delta * 10.0
 		c.drag += c.drag_vel * delta
@@ -427,40 +461,37 @@ func _step_face(c: Character, delta: float, target: Vector3) -> void:
 		roll_target = clampf(c.omega.dot(cam.z) * 0.07, -0.45, 0.45)
 	c.roll_vel += (-160.0 * (c.roll - roll_target) - 10.0 * c.roll_vel) * delta
 	c.roll += c.roll_vel * delta
+	var face_roll := c.roll
+	if c.spin_t >= 0.0 and SPIN_MODES[s.spin] == "rolls":
+		face_roll += c.spin_roll
 
-	# Where on the surface: tilt the camera-facing normal by the drift angle.
+	# Anchor: the point on the (squashed, swollen) surface the face hangs off.
 	var drift_i: int = s.drift
 	var max_angle := deg_to_rad(DRIFT_ANGLES[drift_i])
 	d = d.limit_length(1.0)
 	var n := (to_cam + (cam.x * d.x + cam.y * d.y) * tan(max_angle)).normalized()
-	var face_roll := c.roll
-	var spin_mode: String = SPIN_MODES[s.spin]
-	if c.spin_t >= 0.0:
-		if spin_mode == "rolls":
-			face_roll += c.spin_roll
-		elif spin_mode == "rides round":
-			n = c.spin_basis * n
-			face_roll += c.spin_roll
+	var anchor := center + _squash_basis(c.squash_axis, c.squash) * (n * BODY_RADIUS * r)
 
-	var squash_shape := _squash_basis(c.squash_axis, c.squash)
-	var surface_point := squash_shape * (n * BODY_RADIUS * r)
-	var facing := n.dot(to_cam)
-	var pos := center + surface_point + to_cam * (FACE_PULL * r * maxf(facing, 0.0))
+	# Float off the surface along that normal, with an optional hover bob.
+	var gap_i: int = s.gap
+	var lift: float = FLOAT_GAPS[gap_i] * r
+	if s.hover:
+		lift += sin(_time * TAU * HOVER_HZ + c.lane * 1.7) * HOVER_AMPLITUDE * r
+	lift = maxf(lift, 0.0)
+	# A tilted anchor would let the flat card's far edge dip into the body: pull just enough.
+	var tilt := sqrt(maxf(0.0, 1.0 - pow(n.dot(to_cam), 2.0)))
+	var clearance := (FACE_SIZE * 0.5 * tilt + FACE_CLEARANCE) * r
+	var pos := anchor + n * lift + to_cam * clearance
 
-	# Orientation: camera-facing, rolled, optionally foreshortened, optionally squashed.
-	var local := Basis(Vector3(0, 0, 1), face_roll)
-	if s.foreshorten:
-		var u := Vector2((n - to_cam * facing).dot(cam.x), (n - to_cam * facing).dot(cam.y))
-		if u.length() > 0.001:
-			u = u.normalized()
-			var f := clampf(facing, 0.35, 1.0)
-			var u3 := Vector3(u.x, u.y, 0)
-			var fs := _badd(Basis.IDENTITY, _bscale(Basis(u3 * u3.x, u3 * u3.y, u3 * u3.z), f - 1.0))
-			local = local * fs
-	var squash_w: float = [1.0, 0.5, 0.0][s.squash]
-	var shape := _blerp(Basis.IDENTITY, squash_shape, squash_w)
-	c.face.global_transform = Transform3D(_bscale(shape * cam * local, FACE_SIZE * r), pos)
-	c.face.visible = true
+	# Always billboarded: the camera's basis, rolled only in the screen plane.
+	# Size follows the radius; squash never reaches the face's shape.
+	var face_basis := _bscale(cam * Basis(Vector3(0, 0, 1), face_roll), FACE_SIZE * r)
+	c.face.global_transform = Transform3D(face_basis, pos)
+
+	# Shadow of the features on the body, offset away from the light by the gap.
+	c.shadow.visible = s.shadow and lift > 0.01
+	var light_offset := (cam.x * 0.35 - cam.y * 0.55) * lift
+	c.shadow.global_transform = Transform3D(face_basis, anchor + to_cam * clearance + light_offset)
 
 	# Expression parts.
 	if c.expr_left > 0.0:
@@ -470,14 +501,15 @@ func _step_face(c: Character, delta: float, target: Vector3) -> void:
 	var parts: Vector4 = EXPR[c.expr_override] if c.expr_override != "" else EXPR.neutral
 	if _blink_left > 0.0 and c.expr_override == "":
 		parts.x = EYE_CLOSED
-	c.face.set_instance_shader_parameter("frames", parts)
-	c.face.set_instance_shader_parameter("gaze", c.gaze)
+	for m: MeshInstance3D in [c.face, c.shadow]:
+		m.set_instance_shader_parameter("frames", parts)
+		m.set_instance_shader_parameter("gaze", c.gaze)
 
-	var lab := "%s%s\ndrift %d deg, half-life %.2fs\ntumble: %s   squash: %s\nSpin: %s   foreshorten: %s" % [
-		"> " if c.lane == selected else "", s.name, DRIFT_ANGLES[s.drift], DRIFT_HALF_LIVES[s.half_life],
-		TUMBLE_MODES[s.tumble], SQUASH_MODES[s.squash], SPIN_MODES[s.spin], "on" if s.foreshorten else "off"]
-	c.label.text = lab
-	var p := _camera.unproject_position(Vector3(LANE_X[c.lane], 0, 2.9))
+	c.label.text = "%s%s\nfloat gap %.2f R%s   shadow: %s\ndrift %d deg, half-life %.2fs\ntumble: %s   Spin: %s" % [
+		"> " if c.lane == selected else "", s.name, FLOAT_GAPS[gap_i], " + hover" if s.hover else "",
+		"on" if s.shadow else "off", DRIFT_ANGLES[drift_i], hl, mode, SPIN_MODES[s.spin]]
+	var view_cam := _debug_camera if side_view else _camera
+	var p := view_cam.unproject_position(Vector3(LANE_X[c.lane], -1.6 if side_view else 0.0, 2.9))
 	c.label.position = p - Vector2(c.label.size.x / 2.0, 0)
 
 
@@ -497,6 +529,7 @@ func _update_hud() -> void:
 		"Event loop %s: hit 2s, Spin 5s, grow 8s, shrink 10s   drift toward: %s   %s" % [
 			"paused" if paused else "%.1fs" % _loop_t, "look (orb)" if drift_toward_look else "move",
 			_caption if _caption_left > 0.0 else ""],
-		"Keys: 1/2/3 lane  Q drift angle  W half-life  E tumble  R squash  T Spin  F foreshorten",
-		"      L look/move  H hit  S spin  G grow  P pause loop  M orb on mouse",
+		"Keys: 1/2/3 lane  Q drift angle  W half-life  E tumble  R float gap  T Spin  F shadow  B hover",
+		"      L look/move  H hit  S spin  G grow  P pause loop  M orb on mouse  V side view%s" % [
+			" (debug, not the game camera)" if side_view else ""],
 	])
