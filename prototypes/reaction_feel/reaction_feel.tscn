@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://breactionfeel220"]
+
+[ext_resource type="Script" path="res://prototypes/reaction_feel/reaction_feel.gd" id="1_rf"]
+
+[node name="ReactionFeel" type="Node3D"]
+script = ExtResource("1_rf")
