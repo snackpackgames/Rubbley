@@ -1,4 +1,4 @@
-<!-- Snapshot of the Rubbley GDD exported from Google Docs on 2026-11-27.
+<!-- Snapshot of the Rubbley GDD exported from Google Docs on 2026-12-12.
      Source of truth: https://docs.google.com/document/d/13WdZPu5QuGl71A4ymnE3wbceHjoKEd8jd4Y91OnHyO0/edit
      Re-export with: curl -L "https://docs.google.com/document/d/13WdZPu5QuGl71A4ymnE3wbceHjoKEd8jd4Y91OnHyO0/export?format=md" -->
 
@@ -126,6 +126,32 @@ Levels could be crossed by orbiting very large, heavy celestial bodies that bare
 # **VISUALS**
 
 Cartoony, whimsical, and celestial bodies are anthropomorphic. All characters are either cosmic beings or sentient celestial bodies.
+
+## **Characters**
+
+Any body can be a Character. Rubbley, large enemies, bosses and planets are the first. A Character has a Floating Face and a body that reacts to what happens to it.
+
+### **Floating Faces**
+
+* A flat cartoon face hovers just off the side of the body nearest the camera. It always faces the camera, and it never squashes, skews or wraps around the body.  
+* The face has a life of its own: it bobs gently, drifts toward where the Character looks and moves, wobbles when the body tumbles and rolls along with Rubbley's Spin.  
+* The eyes can follow a target.  
+* Rubbley and bosses have their own faces. Enemies and planets share face styles, tinted to their body's color and scaled to their size.  
+* Other bodies can hide a face, and faces only animate while they are on screen.
+
+### **Expressions**
+
+Every face can show Neutral, Hurt, Stunned, Strain, Surprised, Excited, Happy, Sad, Scared, Talking and Doomed. Rubbley also has Effort and Spin. Characters blink, and talking and eye movement work on top of any Expression.
+
+### **Reactions**
+
+A Character answers what happens to it with a Reaction, which sets its Expression, its body animation and where it looks, all together. The first Reactions cover being hit, stunned, pulled, pushed, captured into an Orbit, released from one or orbited, and breaking apart, plus Rubbley's Attract, casting a move, Spin and growing. Cutscenes and scripts can make any Character play a Reaction, including Happy, Sad, Scared and Talking.
+
+### **Body Animation**
+
+Bodies squash, stretch, wobble and swell to sell each Reaction. It is visual only: it never changes how a body moves or collides.
+
+Breaking apart is the biggest moment. Rubbley rumbles through a desperate beat of Doomed, shaking harder and harder, then bursts into chunks while his face burns away. Enemies and planets break with a quick, snappy pop, so the action never waits.
 
 ## **Concept Art**
 
