@@ -82,9 +82,32 @@ Only the triage routine may apply the `merge:*` labels and the `pr-triage` statu
 
 ## Merging
 
-`agent-merge` (`.github/workflows/agent-merge.yml` and `scripts/agent-merge.sh`, ported in [phase 6 of the port plan](../plans/2026-12-08-afk-pipeline-port-plan.md#phase-6-agent-merge), [#198](https://github.com/snackpackgames/Rubbley/issues/198)) runs after each successful `pr-triage` run. It uses no model. For each open `merge:low-risk` PR, it requires that `scripts/pr_triage_rules.py` still returns `PASS` for the current head, and that a `pr-triage` status of `success` from `TRIAGE_ACTOR` sits on that head. It then tests the batch with the same gate as CI (`.github/actions/gate`) and pushes the tested commit to `main`. Its full description lands with that phase. Until then, `merge:low-risk` merges nothing.
+[`.github/workflows/agent-merge.yml`](../../.github/workflows/agent-merge.yml) runs once after each successful `pr-triage` run, or on demand. It doesn't run after a failed or cancelled triage run. It uses no model and spends no tokens. It works like a small merge queue: it merges a batch of PRs onto `main` on the runner, tests that combined commit, and pushes exactly that commit to `main` ([How agent-merge lands commits on Rubbley's main](https://github.com/snackpackgames/Rubbley/issues/181)).
 
-The off switch is the `AGENT_MERGE_ENABLED` repo variable: unset or not `true`, agent-merge only reports what it would merge.
+**1. Select** (job `select`, [`scripts/agent-merge.sh`](../../scripts/agent-merge.sh) `--select`). For each open `merge:low-risk` PR, oldest first, up to `AGENT_MERGE_MAX`, it requires all of the following, and skips the PR if any fails:
+
+1. Open, not draft, base `main`, and no `merge:high-risk` label
+2. `scripts/pr_triage_rules.py` returns `PASS` for the current head SHA. Every hard rule, including mergeability, is re-checked at merge time, so a wrong label can't merge a PR the rules would stop
+3. No overlap with `main`: no file the PR changes has also changed on `main` since the PR branched. A branch so far behind that 300+ files changed on `main` is skipped outright. Updating it triggers fresh CI and re-triage
+4. A `pr-triage` status of `success` on the **current** head SHA, created by `TRIAGE_ACTOR` if that variable is set
+5. This exact head hasn't failed the tests in a batch of its own (see step 3 below)
+6. No file in common with a PR already in the batch, so the batch merges without conflicts
+
+A *suspect* (a head from a multi-PR batch that failed) is tested in a batch of its own: it's selected alone if it's the oldest eligible PR, and otherwise waits for a later run.
+
+**2. Test** (job `test`). It checks out `main` at the commit read before selection, merges each PR's head onto it in order with `Merge pull request #N (agent-merge)` commits, and runs the same gate as CI's `check` job ([`.github/actions/gate`](../../.github/actions/gate/action.yml): the Python script tests, `scripts/check.sh`, and both gdUnit4 suites). This catches two PRs that change different files but don't work together, which each PR's own CI couldn't see. This job runs PR code, so it gets no secrets. Its checkout stores no credentials, and its read-only `GITHUB_TOKEN` has the same permissions as CI's on a PR. The tested commit's SHA is recorded, and the commit uploaded, before any PR code runs.
+
+**3. Push or report** (jobs `push` and `report-failure`).
+- **Tests pass:** `push` checks that `main` and every PR head are unchanged, then pushes the tested commit to `main` as `snackpack-merge[bot]`, not as a force push, so GitHub refuses it if `main` moved. GitHub marks each PR merged because its head is now on `main`. The merge commits carry no `[skip ci]`: CI runs on `main` as after any merge and deploys the Playtest Build ([ADR 0020](../adr/0020-playtest-build-on-github-pages.md)).
+- **Tests fail:** nothing is merged.
+  - In a batch of two or more, any PR may be at fault, so each gets a `<!-- agent-merge batch-suspect sha=... -->` comment and is retried on its own on later runs.
+  - A PR that fails on its own gets `<!-- agent-merge batch-failed sha=... -->`, and check 5 keeps that head out of later batches. Push a fix, or merge by hand if the failure is unrelated.
+
+Only a failed test suite marks anything: the failure counts only if a gdUnit4 suite left results under `reports/<suite>/`. A head or `main` that moved during the run, a merge conflict, a failed Godot download or import, a failed `check.sh`, or a timeout merges nothing and marks nothing, and the PRs are simply selected again next run.
+
+Until `AGENT_MERGE_ENABLED` is `true` it runs in shadow mode: it selects and tests, but logs `would push` instead of pushing and doesn't comment. To stop merges at any time, set it to `false`.
+
+Run `bash scripts/agent-merge.sh --check <pr>` locally to see one PR's verdict, or `--select <file>` to see the batch, without merging anything.
 
 Repo configuration (Settings → Secrets and variables → Actions):
 
@@ -96,7 +119,7 @@ Repo configuration (Settings → Secrets and variables → Actions):
 | `AGENT_MERGE_APP_PRIVATE_KEY` | secret | That App's private key (PEM) |
 | `CLAUDE_CODE_OAUTH_TOKEN` | secret | Claude subscription token for `anthropics/claude-code-action` |
 | `AGENT_MERGE_ENABLED` | variable | Set to `true` to merge. Anything else only reports |
-| `AGENT_MERGE_MAX` | variable | Optional. Most PRs in one batch |
+| `AGENT_MERGE_MAX` | variable | Optional. Most PRs in one batch; default `5` |
 | `TRIAGE_ACTOR` | variable | `snackpack-triage[bot]`. Only a `pr-triage` status posted by this login counts, so a status from a person or the pickup routine is ignored |
 
 ## Identities

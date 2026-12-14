@@ -1,0 +1,232 @@
+# Ported from snackpackgames/fiber .github/workflows/agent-merge.yml @ 895d9e0b. Adapted for Rubbley; not kept in sync (see snackpackgames/agent-factory#1).
+name: agent-merge
+
+# Merges the eligible `merge:low-risk` PRs as one batch: picks them deterministically (no
+# model), merges them onto main on the runner, runs the full test suite on that combined
+# commit, and pushes exactly that commit to main. GitHub marks each PR merged when its head
+# lands on main, and the push runs CI on main, which deploys the Playtest Build (ADR 0020).
+# Policy and configuration:
+# docs/agents/pr-triage-routine-prompt.md#merging
+
+on:
+  # Once per triage run, right after it finishes, so every verdict is in place.
+  workflow_run:
+    workflows: [pr-triage]
+    types: [completed]
+  workflow_dispatch:
+
+concurrency:
+  group: agent-merge
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  # Runs no PR code. Uses the merge App's token to read PRs, checks and statuses.
+  select:
+    # A failed or cancelled triage run may have left verdicts half-written: merge nothing.
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      base: ${{ steps.select.outputs.base }}
+      count: ${{ steps.select.outputs.count }}
+      batch: ${{ steps.select.outputs.batch }}
+    steps:
+      # Checks out main, never PR code. project.godot and *.uid let the hard-rule script
+      # find autoload scripts (rule H3).
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            scripts/agent-merge.sh
+            scripts/pr_triage_rules.py
+            project.godot
+            *.uid
+          sparse-checkout-cone-mode: false
+
+      - name: Mint snackpack-merge token
+        id: app-token
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ secrets.AGENT_MERGE_APP_ID }}
+          private-key: ${{ secrets.AGENT_MERGE_APP_PRIVATE_KEY }}
+
+      - name: Select the batch
+        id: select
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          TRIAGE_ACTOR: ${{ vars.TRIAGE_ACTOR }}
+          AGENT_MERGE_MAX: ${{ vars.AGENT_MERGE_MAX }}
+        run: |
+          # Read main first: the test job builds on this commit, and the push job refuses to
+          # push if main has moved past it.
+          base=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          bash scripts/agent-merge.sh --select batch.txt
+          {
+            echo "base=$base"
+            echo "count=$(grep -c . batch.txt || true)"
+            echo "batch=$(paste -sd';' batch.txt)"
+          } >>"$GITHUB_OUTPUT"
+
+  # Runs PR code (the tests), so it gets no secrets and only a read-only GITHUB_TOKEN, with
+  # the same permissions as CI's check job on a PR.
+  test:
+    needs: select
+    if: needs.select.outputs.count != '0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      # scripts/check.sh looks up each quarantined test's issue with gh.
+      issues: read
+    outputs:
+      tip: ${{ steps.merge.outputs.tip }}
+      tests_failed: ${{ steps.classify.outputs.tests_failed }}
+    env:
+      BASE: ${{ needs.select.outputs.base }}
+      BATCH: ${{ needs.select.outputs.batch }}
+    steps:
+      # No stored credentials: PR code runs later in this job.
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.select.outputs.base }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Merge the batch onto main
+        id: merge
+        env:
+          # Only this step sees the token, to fetch the PR heads. It's read-only and expires
+          # with the job.
+          FETCH_TOKEN: ${{ github.token }}
+        run: |
+          # 357134133 is the snackpack-merge[bot] user's id, which GitHub uses to credit
+          # the bot for commits (gh api 'users/snackpack-merge%5Bbot%5D' --jq .id).
+          git config user.name "snackpack-merge[bot]"
+          git config user.email "357134133+snackpack-merge[bot]@users.noreply.github.com"
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$FETCH_TOKEN" | base64 -w0)"
+          IFS=';' read -ra items <<<"$BATCH"
+          for item in "${items[@]}"; do
+            read -r number sha <<<"$item"
+            git -c "http.https://github.com/.extraheader=$auth" fetch --no-tags origin "pull/$number/head"
+            [[ "$(git rev-parse FETCH_HEAD)" == "$sha" ]] || { echo "::error::#$number head moved"; exit 1; }
+            # No [skip ci], unlike fiber: CI on main deploys the Playtest Build (#181).
+            git merge --no-ff --no-edit -m "Merge pull request #$number (agent-merge)" "$sha"
+          done
+          git log --oneline "$BASE..HEAD"
+          mkdir -p "$RUNNER_TEMP/batch"
+          git bundle create "$RUNNER_TEMP/batch/batch.bundle" "$BASE..HEAD"
+          # Recorded before any PR code runs: the push job pushes only this exact commit.
+          echo "tip=$(git rev-parse HEAD)" >>"$GITHUB_OUTPUT"
+
+      # Uploaded before the tests run, for the same reason.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: agent-merge-batch
+          path: ${{ runner.temp }}/batch/batch.bundle
+          retention-days: 3
+
+      # The same gate as CI's check job: script tests, scripts/check.sh and both gdUnit4
+      # suites. The batch's merge commit is checked out, so the gate comes from it; a
+      # low-risk PR can't change .github/ (rule H1).
+      - name: Run the gate
+        id: tests
+        uses: ./.github/actions/gate
+        with:
+          gh-token: ${{ github.token }}
+
+      # Blame the PRs only when a gdUnit4 suite ran and failed: scripts/test.sh writes each
+      # suite's results to reports/<suite>/report_<n>/results.xml. A failed Godot download
+      # or import leaves no reports, isn't the PRs' fault, and they're simply selected again.
+      - name: Classify the failure
+        id: classify
+        if: failure() && steps.tests.outcome == 'failure'
+        run: |
+          if compgen -G 'reports/*/report_*/results.xml' >/dev/null; then
+            echo "tests_failed=true" >>"$GITHUB_OUTPUT"
+          else
+            echo "::warning::the test suite didn't run; not blaming the batch"
+          fi
+
+  # Runs no PR code: it only moves the tested commit onto main.
+  push:
+    needs: [select, test]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      BASE: ${{ needs.select.outputs.base }}
+      BATCH: ${{ needs.select.outputs.batch }}
+      TIP: ${{ needs.test.outputs.tip }}
+    steps:
+      # Full history: the bundle's prerequisites are each PR's fork point on main, which is
+      # usually older than the base commit.
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.select.outputs.base }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/download-artifact@v7
+        with:
+          name: agent-merge-batch
+          path: ${{ runner.temp }}/batch
+
+      - name: Mint snackpack-merge token
+        id: app-token
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ secrets.AGENT_MERGE_APP_ID }}
+          private-key: ${{ secrets.AGENT_MERGE_APP_PRIVATE_KEY }}
+
+      - name: Push the tested commit to main
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          AGENT_MERGE_ENABLED: ${{ vars.AGENT_MERGE_ENABLED }}
+        run: |
+          tr ';' '\n' <<<"$BATCH" >batch.txt
+          git fetch --no-tags "$RUNNER_TEMP/batch/batch.bundle" HEAD
+          [[ "$(git rev-parse FETCH_HEAD)" == "$TIP" ]] || { echo "::error::bundle isn't the tested commit $TIP"; exit 1; }
+          if [[ "$AGENT_MERGE_ENABLED" != "true" ]]; then
+            echo "shadow mode: would push $TIP to main"
+            exit 0
+          fi
+          bash scripts/agent-merge.sh --verify batch.txt "$BASE"
+          # Not a force push: GitHub refuses it if main moved since $BASE.
+          git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$TIP:refs/heads/main"
+          bash scripts/agent-merge.sh --comment batch.txt merged
+
+  # The batch failed the test suite. A multi-PR batch marks each PR as a suspect, retried
+  # alone on a later run; a single PR that fails alone is blocked until a new push. Other
+  # failures (head moved, merge conflict, Godot setup, timeout) mark nothing, and the PRs are
+  # simply selected again next run.
+  report-failure:
+    needs: [select, test]
+    if: failure() && needs.test.outputs.tests_failed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: scripts/agent-merge.sh
+          persist-credentials: false
+
+      - name: Mint snackpack-merge token
+        id: app-token
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ secrets.AGENT_MERGE_APP_ID }}
+          private-key: ${{ secrets.AGENT_MERGE_APP_PRIVATE_KEY }}
+
+      - name: Comment on the batch
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          AGENT_MERGE_ENABLED: ${{ vars.AGENT_MERGE_ENABLED }}
+          BATCH: ${{ needs.select.outputs.batch }}
+        run: |
+          tr ';' '\n' <<<"$BATCH" >batch.txt
+          if [[ "$AGENT_MERGE_ENABLED" != "true" ]]; then
+            echo "shadow mode: would mark these as failed:"; cat batch.txt
+            exit 0
+          fi
+          bash scripts/agent-merge.sh --comment batch.txt failed
