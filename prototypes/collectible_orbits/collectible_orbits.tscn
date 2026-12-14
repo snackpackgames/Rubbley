@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://bcollorbits120"]
+
+[ext_resource type="Script" path="res://prototypes/collectible_orbits/collectible_orbits.gd" id="1_co"]
+
+[node name="CollectibleOrbits" type="Node"]
+script = ExtResource("1_co")
