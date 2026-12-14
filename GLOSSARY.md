@@ -86,6 +86,10 @@ _Avoid_: dazed, frozen, disabled
 A brief shield all the way around Rubbley that deflects whatever hits it. Spin is about timing, not aiming.
 _Avoid_: deflector (as the move's name), parry
 
+**Deflect**:
+One bounce from Spin's shield: the lighter of Rubbley and the other body is turned away from the heavier. An Anchored Body is never deflected, so touching one during Spin is a contact, not a Deflect.
+_Avoid_: parry, block, reflect
+
 ### Camera
 
 **Nudge**:
