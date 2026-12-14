@@ -5,7 +5,7 @@ Nothing in Rubbley needs one run of the physics to replay exactly, so we don't t
 ## Outcomes, not trajectories
 
 - Level completion and puzzle checks are game-state predicates: a body is inside a goal Area, an enemy is stunned, a body is in Orbit. No game code or level compares positions to a recorded path, and every puzzle has to be solvable despite run-to-run variance.
-- **Orbit** has one runtime predicate in a plain class. A body is in Orbit when it stays inside a multiple of its primary's Capture Radius, with its radius inside a band, and has travelled at least 360° around the primary. Those thresholds are Tuning (ADR 0017). Gameplay (capture Reactions, the capture assist) and tests both use this predicate, and tests never define their own.
+- **Orbit** has one runtime predicate in a plain class. A body is in Orbit when it stays inside a multiple of its primary's Capture Radius, with its radius inside a band, and has travelled at least 360° around the primary. Those thresholds are Tuning (ADR 0017). Gameplay (the Orbited Reaction, the capture assist) and tests both use this predicate, and tests never define their own. The Captured and Released Reactions follow the Capture instead, not Orbit: Captured fires when the capture assist takes hold, and Released when the body leaves the Orbit bound (the multiple of the Capture Radius). Waiting a full lap for Captured would land it about 9 s late ([#224](https://github.com/snackpackgames/Rubbley/issues/224)).
 
 ## Two layers of physics tests
 
