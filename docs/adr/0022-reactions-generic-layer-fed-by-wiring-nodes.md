@@ -13,7 +13,7 @@ Decided in [How are Reactions triggered, layered and interrupted?](https://githu
 - **Who wins.** The highest priority wins, and the newest wins a tie. When a played Reaction ends, the held Reaction beneath it resumes. Order, highest first: the script band, then Break apart › Hit › Stunned › Spin › Cast › Captured · Released › Pushed › Grow › Attracting · Pulled · Pulling › Orbited › Idle.
 - **The script band.** Anything a script plays or holds sits above every gameplay Reaction, and the newest script call wins. Happy, Sad, Scared and Talking are Reactions that only scripts use for now.
 - **Channels.** The winner owns the Expression and the gaze. The body animation of every active Reaction adds up, so Grow's swell plays under Attracting's Strain face without the face flickering.
-- **Gaze** goes to the winner's cause. Rubbley's Idle looks at his aim target, then the nearest body closing on him, then his direction of travel. Other Characters' Idle looks at Rubbley when he is in range, and otherwise slowly around.
+- **Gaze** goes to the winner's cause. Rubbley's Idle looks at his aim target, then the nearest body closing on him, then his direction of travel. Other Characters' Idle looks at Rubbley when he is in range, and otherwise slowly around. Gaze ranges are measured between the two bodies' surfaces, not their centres, so a large Character such as a planet still sees Rubbley ([#224](https://github.com/snackpackgames/Rubbley/issues/224)).
 - **Off screen**, the layer keeps tracking which Reactions are active but drives neither face nor body. Back on screen, it shows whatever is active then, with no catch-up.
 
 ## Considered Options

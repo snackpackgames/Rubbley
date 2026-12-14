@@ -40,6 +40,10 @@ _Avoid_: using "Orbit" as the name of a move (the moves are Attract, Repel, Spin
 **Capture Radius**:
 The distance around a Celestial Body inside which a slower, lighter body is helped into Orbit.
 
+**Capture**:
+The span from the moment a heavier body's Capture Radius takes hold of a slower, lighter body until that body escapes. A Capture becomes an Orbit once the body completes a full lap; a captured body is not yet in Orbit.
+_Avoid_: using "captured" and "in Orbit" interchangeably
+
 **Drift**:
 The gentle homing push that carries Rubbley toward a Stage's main exit, re-aimed every frame from where he is, so it hints the way and helps him recover without stopping him exploring. Rubbley has no other movement of his own; he steers only with Gravega.
 _Avoid_: auto-scroll, thrust
