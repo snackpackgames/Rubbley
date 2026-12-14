@@ -78,7 +78,7 @@ These are PR labels and a commit status, separate from the issue triage labels i
 | `needs-human-validation` label | The PR changes gameplay feel. The maintainer playtests it and removes the label. Triage only adds it, and while it is present rule H11 keeps the PR high-risk |
 | `pr-triage` commit status (`success`) | Posted only with a low-risk verdict, on the exact SHA judged. `agent-merge` requires it, so the label alone is never enough |
 
-Only the triage routine may apply the `merge:*` labels and the `pr-triage` status. The [pickup routine's](pickup-routine-prompt.md) prompt forbids touching them, and so will the fix-up routine's (`fixup-routine-prompt.md`), which reads this routine's triage comments: changing their marker line (`<!-- pr-triage v1 ... -->`) means updating that prompt too. Anyone may add `needs-human-validation` by hand, and the fix-up routine adds it when it edits a feel path ([ADR 0021](../adr/0021-agents-build-and-merge-feel-stays-human.md)).
+Only the triage routine may apply the `merge:*` labels and the `pr-triage` status. The [pickup routine's](pickup-routine-prompt.md) prompt forbids touching them, and so does the [fix-up routine's](fixup-routine-prompt.md), which reads this routine's triage comments: changing their marker line (`<!-- pr-triage v1 ... -->`) means updating that prompt too. Anyone may add `needs-human-validation` by hand, and the fix-up routine adds it when it edits a feel path ([ADR 0021](../adr/0021-agents-build-and-merge-feel-stays-human.md)).
 
 ## Merging
 
