@@ -1,0 +1,48 @@
+# Ported from snackpackgames/fiber .github/workflows/factory-metrics.yml @ eebaca52. Adapted for Rubbley; not kept in sync (see snackpackgames/agent-factory#1).
+name: factory-metrics
+
+# Weekly numbers for the agent pipeline, filed as a closed issue labelled `process`. No model,
+# no PR code: it only reads GitHub and files one issue. What each number means:
+# docs/agents/factory-metrics.md
+
+on:
+  schedule:
+    # Mondays, 07:53 US Eastern (EST), in the gaps between fiber's routines (#180).
+    # A run takes about 3 Actions minutes.
+    - cron: "53 12 * * 1"
+  workflow_dispatch:
+    inputs:
+      file_issue:
+        description: "File the report as an issue (unticked: only write it to the run summary)"
+        type: boolean
+        default: true
+
+concurrency:
+  group: factory-metrics
+  cancel-in-progress: false
+
+# Rubbley is public, so reading its code, PRs and Actions runs needs no scope. The only write is
+# the report issue. GITHUB_TOKEN can't read fiber, so fiber's minutes show as n/a here.
+permissions:
+  issues: write
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+          sparse-checkout: scripts
+
+      - name: Build the report
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ACTIONS_MINUTE_BUDGET: ${{ vars.ACTIONS_MINUTE_BUDGET }}
+          FILE_ISSUE: ${{ github.event_name == 'schedule' || inputs.file_issue }}
+        run: |
+          args=()
+          if [[ "$FILE_ISSUE" == "true" ]]; then args+=(--file-issue); fi
+          python3 scripts/factory_metrics.py "${args[@]}" | tee report.md
+          cat report.md >> "$GITHUB_STEP_SUMMARY"

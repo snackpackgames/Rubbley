@@ -4,7 +4,7 @@
 
 These markers record what people fix in agent-produced work and which routine and prompt version produced it. The weekly factory metrics report reads them and scores agent output quality. When a kind of fix keeps recurring, it becomes a prompt, skill or lint change, and later reports show whether that change helped. The decisions are in [Human-fix and agent-provenance tracking for Rubbley](https://github.com/snackpackgames/Rubbley/issues/186), and the port is planned in [`2026-12-08-afk-pipeline-port-plan.md`](../plans/2026-12-08-afk-pipeline-port-plan.md).
 
-The routine prompts write these markers from the start. `scripts/human_fix.py` and the `/log-fix` skill post and read them. The factory metrics report that scores them arrives in phase 10 of that plan.
+The routine prompts write these markers from the start. `scripts/human_fix.py` and the `/log-fix` skill post and read them. The weekly [factory metrics](factory-metrics.md) report scores them in its *Agent output quality* section.
 
 `scripts/human_fix.py` defines the allowed values and reads and writes all three markers. All three are versioned: a change of meaning bumps `v1`, and the report keeps reading old versions.
 
