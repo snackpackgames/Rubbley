@@ -116,9 +116,16 @@ func test_spin_works_during_attract() -> void:
 	_frame.attract = MoveInputFrame.Attract.HELD
 	var debris := _throw_debris(Vector3.BACK)
 	await _fire_spin()
-	await step_seconds(_spin.tuning.duration_s * 0.8)
-	assert_float(_speed_away(debris)).is_greater(MIN_BOUNCE_M_PER_S)
+	# Sample peak outward speed: strong self-Attract on Passive Bodies can pull bounced
+	# debris back in before the Spin ends.
+	var peak_away := -INF
+	for _tick in ceili(_spin.tuning.duration_s * 0.8 * Engine.physics_ticks_per_second):
+		await get_tree().physics_frame
+		if is_instance_valid(debris):
+			peak_away = maxf(peak_away, _speed_away(debris))
+	assert_float(peak_away).is_greater(MIN_BOUNCE_M_PER_S)
 	assert_float(gravity_body.gravega_multiplier).is_greater(1.0)
+	assert_float(gravity_body.passive_gravega_multiplier).is_greater(1.0)
 
 
 ## Spin fires on the same tick as a Gravity Ripple, and the shield still deflects.
