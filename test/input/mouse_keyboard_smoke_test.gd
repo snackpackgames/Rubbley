@@ -60,6 +60,36 @@ func test_a_left_click_attracts_at_the_mouse() -> void:
 	assert_int(wells.size()).is_equal(1)
 
 
+## A left click just past Rubbley's edge, inside his generous mouse radius, still
+## Attracts on self instead of placing a Gravity Well.
+func test_a_left_click_just_off_rubbley_attracts_on_self() -> void:
+	var tuning := MoveInputService.instance.tuning
+	var screen := get_viewport().get_visible_rect().size
+	var unit_px := minf(screen.x, screen.y) / 2.0
+	var collider := _rubbley.get_node("Collider") as CollisionShape3D
+	var radius_m := (collider.shape as SphereShape3D).radius
+	var centre := _rig.camera.unproject_position(_rubbley.global_position)
+	var edge := _rig.camera.unproject_position(
+		_rubbley.global_position + _rig.camera.global_basis.x * radius_m,
+	)
+	var past_edge_px := tuning.rubbley_mouse_radius * unit_px * 0.8
+	var screen_point := centre + Vector2(0, centre.distance_to(edge) + past_edge_px)
+	var moves := _rubbley.get_node("Moves") as RubbleyMoves
+	_mouse_motion(screen_point)
+	_mouse_button(MOUSE_BUTTON_LEFT, true, screen_point)
+	await step_seconds(SETTLE_S)
+	var attracting := moves.is_attracting_self()
+	_mouse_button(MOUSE_BUTTON_LEFT, false, screen_point)
+	await step_seconds(SETTLE_S)
+
+	assert_bool(attracting).is_true()
+	var wells := moves.get_children().filter(
+		func(node: Node) -> bool:
+			return node is GravityWell,
+	)
+	assert_int(wells.size()).is_equal(0)
+
+
 ## Pausing mid-Attract releases it, and the button still held after unpausing is swallowed.
 func test_pausing_releases_attract_and_swallows_the_held_button() -> void:
 	var screen_point := _rig.camera.unproject_position(Vector3(6, 0, 3))
