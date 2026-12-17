@@ -203,6 +203,8 @@ func _check_rubbley_stats(stats: RubbleyStats, path: String) -> void:
 		stats.attract_self_drain_per_second,
 	)
 	assert_float(stats.attract_self_multiplier).override_failure_message(path).is_greater(1.0)
+	assert_float(stats.attract_self_passive_multiplier).override_failure_message(path) \
+			.is_greater_equal(1.0)
 	assert_float(stats.attract_celestial_multiplier).override_failure_message(path).is_greater(1.0)
 	assert_float(stats.gravity_well_strength_m_per_s2).override_failure_message(path).is_greater(
 		0.0,

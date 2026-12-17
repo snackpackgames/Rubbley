@@ -27,6 +27,10 @@ const GROUP := &"gravity_bodies"
 
 ## The current Gravega multiplier on every pair this body is in. Attract raises it above 1.
 var gravega_multiplier := 1.0
+## Extra Gravega multiplier on this body's pull on Passive Bodies (Debris, Materials,
+## small enemies), on top of [member gravega_multiplier]. Attract on self raises it so
+## Rubbley pulls collectibles in without pulling harder on Celestial Bodies.
+var passive_gravega_multiplier := 1.0
 ## Gravega multipliers on single pairs, keyed by the other body, on top of both bodies'
 ## own. A Targeted Attract sets one on Rubbley's for the pair with its target.
 var pair_multipliers: Dictionary[GravityBody, float] = { }

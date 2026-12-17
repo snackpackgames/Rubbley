@@ -20,6 +20,7 @@ enum Stat {
 	REPEL_PULSE_COST,
 	SPIN_COST,
 	ATTRACT_SELF_MULTIPLIER,
+	ATTRACT_SELF_PASSIVE_MULTIPLIER,
 	ATTRACT_CELESTIAL_MULTIPLIER,
 	GRAVITY_WELL_STRENGTH_M_PER_S2,
 	GRAVITY_WELL_RADIUS_M,
@@ -71,6 +72,10 @@ enum Stat {
 
 ## The Gravega multiplier on every pair Rubbley is in while he Attracts on self.
 @export_range(1.0, 10.0, 0.01, "or_greater") var attract_self_multiplier := 3.0
+## Extra Gravega multiplier on Passive Bodies (Debris, Materials, small enemies) while
+## Rubbley Attracts on self, on top of [member attract_self_multiplier], so he pulls
+## collectibles in without pulling harder on Celestial Bodies.
+@export_range(1.0, 50.0, 0.1, "or_greater") var attract_self_passive_multiplier := 12.0
 ## The Gravega multiplier on Rubbley's pair with a glowing Celestial Body while he
 ## Attracts it. The body's other pairs keep their pull.
 @export_range(1.0, 10.0, 0.01, "or_greater") var attract_celestial_multiplier := 2.0

@@ -130,12 +130,32 @@ func test_a_pair_multiplier_on_an_anchored_body_adds_the_extra_pull() -> void:
 	assert_vector(forces[1]).is_equal(Vector3.ZERO)
 
 
+## A Passive Gravega multiplier scales only that Celestial Body's pull on Passive Bodies,
+## on top of its own multiplier, and leaves Celestial pairs alone.
+func test_passive_multiplier_scales_only_passive_pairs() -> void:
+	_tuning.max_range_m = 3.0
+	var forces := _solve(
+		[Vector3.ZERO, Vector3(2, 0, 0), Vector3(-2, 0, 0)],
+		[1.0, 1.0, 1.0],
+		[CELESTIAL, CELESTIAL, PASSIVE],
+		[3.0, 1.0, 1.0],
+		{ },
+		[4.0, 1.0, 1.0],
+	)
+	# Celestial pair 0–1 gets only multiplier 3: 2 × 1 × 1 / 2² × 3 = 1.5.
+	assert_vector(forces[1]).is_equal_approx(Vector3(-1.5, 0, 0), Vector3.ONE * 1e-5)
+	assert_vector(forces[0]).is_equal_approx(Vector3(1.5, 0, 0), Vector3.ONE * 1e-5)
+	# Passive body 2 gets 3 × 4 = 12: 2 × 1 × 1 / 2² × 12 = 6.
+	assert_vector(forces[2]).is_equal_approx(Vector3(6.0, 0, 0), Vector3.ONE * 1e-5)
+
+
 func _solve(
 	positions: Array[Vector3],
 	masses: Array[float],
 	roles: Array[GravityBody.Role],
 	multipliers: Array[float] = [],
 	pair_multipliers: Dictionary[Vector2i, float] = { },
+	passive_multipliers: Array[float] = [],
 ) -> PackedVector3Array:
 	if multipliers.is_empty():
 		multipliers.resize(positions.size())
@@ -149,4 +169,5 @@ func _solve(
 		packed_roles,
 		PackedFloat64Array(multipliers),
 		pair_multipliers,
+		PackedFloat64Array(passive_multipliers),
 	)

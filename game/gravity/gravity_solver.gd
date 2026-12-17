@@ -17,14 +17,17 @@ func _init(tuning: GravityTuning) -> void:
 ## [param roles] holds [enum GravityBody.Role] values. A pair's pull is scaled by
 ## the product of both bodies' [param multipliers], so raising one body's
 ## Gravega multiplier scales every pair it's in. [param pair_multipliers] scales single
-## pairs on top, keyed by the pair's indices, lower first: a Targeted Attract. A pair with
-## an Anchored Body adds only the share above 1, since its Area point gravity pulls the rest.
+## pairs on top, keyed by the pair's indices, lower first: a Targeted Attract.
+## [param passive_multipliers] adds an extra multiplier on each Celestial Body's pull on
+## Passive Bodies without changing Celestial pairs. A pair with an Anchored Body adds only
+## the share above 1, since its Area point gravity pulls the rest.
 func forces(
 	positions: PackedVector3Array,
 	masses: PackedFloat64Array,
 	roles: PackedInt32Array,
 	multipliers: PackedFloat64Array,
 	pair_multipliers: Dictionary[Vector2i, float] = { },
+	passive_multipliers: PackedFloat64Array = PackedFloat64Array(),
 ) -> PackedVector3Array:
 	var count := positions.size()
 	var result := PackedVector3Array()
@@ -46,8 +49,11 @@ func forces(
 				continue
 			# Plummer softening: G·m1·m2·d / (d² + ε²)^1.5, which is inverse-square far out.
 			var softened := distance_squared + softening_squared
+			var passive_multiplier := 1.0
+			if not mutual and passive_multipliers.size() == count:
+				passive_multiplier = passive_multipliers[i]
 			var pair_multiplier: float = (
-				multipliers[i] * multipliers[j]
+				multipliers[i] * multipliers[j] * passive_multiplier
 				* pair_multipliers.get(Vector2i(mini(i, j), maxi(i, j)), 1.0)
 			)
 			# The pull on body i, toward body j.

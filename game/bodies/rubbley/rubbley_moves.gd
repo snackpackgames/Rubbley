@@ -119,6 +119,7 @@ func _start_attract(
 			_refuse_if_empty()
 			_attracting_self = true
 			gravity_body.gravega_multiplier = stats.attract_self_multiplier
+			gravity_body.passive_gravega_multiplier = stats.attract_self_passive_multiplier
 		AimTarget.Kind.CELESTIAL_BODY:
 			_refuse_if_empty()
 			_attract_target = targetables[target.body_index]
@@ -270,6 +271,7 @@ func _stun_around(centre: Vector3) -> void:
 func _end_attract() -> void:
 	if _attracting_self:
 		gravity_body.gravega_multiplier = 1.0
+		gravity_body.passive_gravega_multiplier = 1.0
 		_attracting_self = false
 	if is_instance_valid(_attract_target):
 		gravity_body.pair_multipliers.erase(_attract_target.gravity_body)

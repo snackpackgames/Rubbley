@@ -61,6 +61,11 @@ static func _apply(stats: RubbleyStats, modifier: StatModifier) -> void:
 			stats.spin_cost = _changed(stats.spin_cost, modifier)
 		RubbleyStats.Stat.ATTRACT_SELF_MULTIPLIER:
 			stats.attract_self_multiplier = _changed(stats.attract_self_multiplier, modifier)
+		RubbleyStats.Stat.ATTRACT_SELF_PASSIVE_MULTIPLIER:
+			stats.attract_self_passive_multiplier = _changed(
+				stats.attract_self_passive_multiplier,
+				modifier,
+			)
 		RubbleyStats.Stat.ATTRACT_CELESTIAL_MULTIPLIER:
 			stats.attract_celestial_multiplier = _changed(
 				stats.attract_celestial_multiplier,
