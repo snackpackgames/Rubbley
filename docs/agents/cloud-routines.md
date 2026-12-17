@@ -10,9 +10,9 @@ Every unattended agent run in this project reads its prompt from a file on `main
 | Rubbley: Daily Wayfinding | 05:08 Eastern | Claude Code `/schedule` | [`wayfinding-routine-prompt.md`](wayfinding-routine-prompt.md) |
 | Rubbley: PR Fix-up | 06:42 Eastern | Claude Code `/schedule` | [`fixup-routine-prompt.md`](fixup-routine-prompt.md) |
 | `pr-triage` | 10:30 and 19:30 UTC | GitHub Actions ([`pr-triage.yml`](../../.github/workflows/pr-triage.yml)) | [`pr-triage-routine-prompt.md`](pr-triage-routine-prompt.md) |
-| `factory-metrics` (no model) | Mondays 07:53 Eastern | GitHub Actions (`factory-metrics.yml`) | none; see `factory-metrics.md` |
+| `factory-metrics` (no model) | Mondays 07:53 Eastern | GitHub Actions ([`factory-metrics.yml`](../../.github/workflows/factory-metrics.yml)) | none; see [`factory-metrics.md`](factory-metrics.md) |
 
-The files without links arrive in later phases of [`2026-12-08-afk-pipeline-port-plan.md`](../plans/2026-12-08-afk-pipeline-port-plan.md). Until its prompt file is on `main`, a `/schedule` routine stops at step 3 of the bootstrap and changes nothing.
+Until its prompt file is on `main`, a `/schedule` routine stops at step 3 of the bootstrap and changes nothing.
 
 The schedules sit in the gaps between fiber's routines, which share the same Claude subscription ([Routine schedules, models and budget across fiber and Rubbley](https://github.com/snackpackgames/Rubbley/issues/180)). The three `/schedule` routines run on Opus 5.5, and `pr-triage` on Sonnet 5.5.
 
