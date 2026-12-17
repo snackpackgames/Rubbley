@@ -66,6 +66,28 @@ _Avoid_: weight class, tier, size class, scale (unqualified)
 The Candy Crush–style map the player picks Stages from, Chapter by Chapter, with locked Stages, branches and shortcuts.
 _Avoid_: world map, level select
 
+### Stage Features
+
+**Stage Feature**:
+Anything placed in a Stage: Set-pieces, Hazards, Obstacles, Enemies, Bystanders, Debris and Materials. Whether a Stage Feature is a Hazard, an Obstacle or an Enemy is its kind; it has at most one, never changes it during a Stage, and an Enemy outranks a Hazard, which outranks an Obstacle.
+_Avoid_: element, entity, prop, object
+
+**Hazard**:
+A Stage Feature that costs Rubbley Mass and keeps to its own fixed pattern whatever he does.
+_Avoid_: trap, damage zone
+
+**Obstacle**:
+A Stage Feature that shapes Rubbley's movement (blocks, bounces, slows, pushes or pulls him) without ever costing him Mass.
+_Avoid_: wall, terrain (as a general term)
+
+**Enemy**:
+A Stage Feature that senses Rubbley and acts against him. Every Enemy can be beaten, and a beaten one is replaced by the Debris and Materials it spills.
+_Avoid_: foe, mob, monster
+
+**Set-piece**:
+A reusable arrangement of Stage Features, which may include other Set-pieces, built around one gravity idea such as an orbit chain or a slingshot gate.
+_Avoid_: encounter, room, chunk
+
 ### Collecting
 
 **Debris**:
@@ -157,7 +179,7 @@ Any body that has a Floating Face and animates its body. It is an animation-side
 _Avoid_: NPC, actor, creature
 
 **Bystander**:
-A Character that doesn't act against Rubbley, such as an onlooker, a sleepy planet or a friendly critter. A Floating Face marks a Character, not hostility: whether a body is hostile is read from its behaviour and Expression.
+A Character that isn't an Enemy, such as an onlooker, a sleepy planet or a friendly critter. It can still be an Obstacle, like a sleepy planet whose pull bends Rubbley's path. A Floating Face marks a Character, not hostility: whether a body is hostile is read from its behaviour and Expression.
 _Avoid_: NPC, neutral, friendly (as nouns)
 
 **Floating Face**:
