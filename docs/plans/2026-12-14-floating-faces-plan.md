@@ -103,10 +103,10 @@ The `common` style gets tint masks for `eye_*` lids only (the outline ring outsi
 - Produces:
   - `class_name FaceAtlas extends Resource`: `color: Texture2D`, `tint: Texture2D`, `columns: int`, `rows: int`, `cells: Dictionary[StringName, int]`. The packer writes it.
   - `class_name FaceSequence extends Resource`: `parts: Array[StringName]`, played at a fixed 12 fps (ADR 0023).
-  - `class_name FaceExpression extends Resource`: `expression: Expression.Id`, `eye: StringName`, `pupil: StringName` (empty means none), `brow: StringName`, `mouth: StringName`, `mouth_sequence: FaceSequence` (optional; when set it loops instead of `mouth`).
+  - `class_name FaceExpression extends Resource`: `expression: CharacterExpression.Id`, `eye: StringName`, `pupil: StringName` (empty means none), `brow: StringName`, `mouth: StringName`, `mouth_sequence: FaceSequence` (optional; when set it loops instead of `mouth`).
   - `class_name FaceStyle extends Resource`:
     - `atlas: FaceAtlas`, `expressions: Array[FaceExpression]`, `blink: FaceSequence`, `talk: FaceSequence`, `blinkable_eyes: Array[StringName]`, `pupil_travel_px: float`
-    - `func parts_for(expression: Expression.Id) -> FaceExpression`, which falls back to Neutral's entry when the style lacks one
+    - `func parts_for(expression: CharacterExpression.Id) -> FaceExpression`, which falls back to Neutral's entry when the style lacks one
     - `func cell(part: StringName) -> int`, which returns −1 for an empty name
   - `class_name CharacterFace extends Resource`: `style: FaceStyle`, `tint: Color`, `face_scale: float` (the face's size as a multiple of the body's visual radius).
 
@@ -197,10 +197,10 @@ The prototype's `face.gdshader` (on `prototype/break-apart`) is the starting poi
 - Test: `test/unit/game/characters/faces/face_state_test.gd`
 
 **Interfaces:**
-- Consumes: `FaceStyle`, `Expression.Id`, `ReactionCause`.
+- Consumes: `FaceStyle`, `CharacterExpression.Id`, `ReactionCause`.
 - Produces: `class_name FaceState extends RefCounted`
   - `func _init(style: FaceStyle, tuning: FloatingFaceTuning, rng: RandomNumberGenerator)`
-  - `func step(delta_s: float, expression: Expression.Id, gaze_kind: ReactionCause.Kind, look: Vector2) -> void`. `look` is the cause's offset from the face's centre, already projected onto the camera's x and y axes, in metres. The node computes it. It is ignored for `UNFOCUSED`, `CAMERA` and `NONE`.
+  - `func step(delta_s: float, expression: CharacterExpression.Id, gaze_kind: ReactionCause.Kind, look: Vector2) -> void`. `look` is the cause's offset from the face's centre, already projected onto the camera's x and y axes, in metres. The node computes it. It is ignored for `UNFOCUSED`, `CAMERA` and `NONE`.
   - `func frames() -> Vector4`: the cells to draw this frame
   - `func gaze() -> Vector2`
 

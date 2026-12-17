@@ -50,15 +50,15 @@
 ### Task 1.1: Reactions, Expressions, causes and the catalogue
 
 **Files:**
-- Create: `game/characters/reactions/reaction.gd`, `game/characters/expression.gd`, `game/characters/reactions/reaction_cause.gd`, `game/characters/reactions/reaction_spec.gd`, `game/characters/reactions/reaction_catalog.gd`, `game/characters/reactions/reaction_catalog.tres`
+- Create: `game/characters/reactions/reaction.gd`, `game/characters/character_expression.gd`, `game/characters/reactions/reaction_cause.gd`, `game/characters/reactions/reaction_spec.gd`, `game/characters/reactions/reaction_catalog.gd`, `game/characters/reactions/reaction_catalog.tres`
 - Test: `test/unit/game/characters/reactions/reaction_catalog_test.gd`, `test/unit/shipped_values/reaction_feel_invariants_test.gd`
 
 **Interfaces:**
 - Produces:
   - `class_name Reaction extends RefCounted` with `enum Id { IDLE, HIT, STUNNED, PULLED, PUSHED, CAPTURED, RELEASED, ORBITED, PULLING, ATTRACTING, CAST, SPIN, DEFLECT, GROW, BREAK_APART, HAPPY, SAD, SCARED, TALKING }` and `enum Band { GAMEPLAY, SCRIPT }`.
-  - `class_name Expression extends RefCounted` with `enum Id { NEUTRAL, HURT, STUNNED, STRAIN, SURPRISED, EFFORT, SPIN, EXCITED, HAPPY, SAD, SCARED, TALKING, DOOMED }`.
+  - `class_name CharacterExpression extends RefCounted` (Godot already defines `Expression`) with `enum Id { NEUTRAL, HURT, STUNNED, STRAIN, SURPRISED, EFFORT, SPIN, EXCITED, HAPPY, SAD, SCARED, TALKING, DOOMED }`.
   - `class_name ReactionCause extends RefCounted`: `enum Kind { NONE, NODE, POINT, ALONG_MOVEMENT, UNFOCUSED, CAMERA }`. Fields `kind: Kind`, `node: Node3D`, `point: Vector3`, `strength := 1.0`. Static constructors `none()`, `of_node(node: Node3D)`, `at_point(point: Vector3)`, `along_movement()`, `unfocused()`, `camera()`, and `with_strength(strength: float) -> ReactionCause`, which returns self. `strength` scales a Reaction's opening impulse (Hit uses it). `is_live() -> bool` is false for a `NODE` cause whose node has been freed.
-  - `class_name ReactionSpec extends Resource`: `@export var reaction: Reaction.Id`, `priority: int`, `default_length_s: float`, `held_by_gameplay: bool`, `expression: Expression.Id`, `settle_expression: Expression.Id`, `settle_after_s: float` (negative means it never settles), `default_gaze: ReactionCause.Kind`.
+  - `class_name ReactionSpec extends Resource`: `@export var reaction: Reaction.Id`, `priority: int`, `default_length_s: float`, `held_by_gameplay: bool`, `expression: CharacterExpression.Id`, `settle_expression: CharacterExpression.Id`, `settle_after_s: float` (negative means it never settles), `default_gaze: ReactionCause.Kind`.
   - `class_name ReactionCatalog extends Resource`: `@export var specs: Array[ReactionSpec]`, `func spec(id: Reaction.Id) -> ReactionSpec`.
 
 The shipped catalogue. Priorities follow ADR 0022's order, highest first: Break apart › Hit › Stunned › Deflect › Spin › Cast › Captured · Released › Pushed › Grow › Attracting · Pulled · Pulling › Orbited › Idle. Ties (·) share a priority. Happy, Sad, Scared and Talking are only ever played in the script band, where priority doesn't count, so give them Idle's priority. Lengths come from #220 and the bands from the prototype's value lists.
@@ -104,7 +104,7 @@ Spin's 0.7 s is the prototype's `_length` for Spin (0.1 s windup + 0.45 s releas
 **Interfaces:**
 - Consumes: task 1.1.
 - Produces:
-  - `class_name ActiveReaction extends RefCounted`: `id: Reaction.Id`, `band: Reaction.Band`, `cause: ReactionCause`, `elapsed_s: float`, `length_s: float`, `held: bool`, `order: int` (a counter that rises with every play or hold), `func expression(catalog: ReactionCatalog) -> Expression.Id` (it applies the settle once `elapsed_s >= settle_after_s`).
+  - `class_name ActiveReaction extends RefCounted`: `id: Reaction.Id`, `band: Reaction.Band`, `cause: ReactionCause`, `elapsed_s: float`, `length_s: float`, `held: bool`, `order: int` (a counter that rises with every play or hold), `func expression(catalog: ReactionCatalog) -> CharacterExpression.Id` (it applies the settle once `elapsed_s >= settle_after_s`).
   - `class_name ReactionStack extends RefCounted`:
     - `func _init(catalog: ReactionCatalog)`
     - `func play(id: Reaction.Id, cause: ReactionCause, length_s := -1.0, band := Reaction.Band.GAMEPLAY) -> ActiveReaction`
@@ -162,7 +162,7 @@ Rules from ADR 0022:
   - `func hold(id: Reaction.Id, cause: ReactionCause = null, band := Reaction.Band.GAMEPLAY) -> void`
   - `func release(id: Reaction.Id, band := Reaction.Band.GAMEPLAY) -> void`
   - `func set_idle_cause(cause: ReactionCause) -> void`
-  - `func winner() -> ActiveReaction`, `func active() -> Array[ActiveReaction]`, `func expression() -> Expression.Id` (the winner's)
+  - `func winner() -> ActiveReaction`, `func active() -> Array[ActiveReaction]`, `func expression() -> CharacterExpression.Id` (the winner's)
   - `func is_on_screen() -> bool`: true when `on_screen` is null (tests), otherwise `on_screen.is_on_screen()`
 
 It advances the stack in `_process`, whether or not it's on screen ("tracked but drives nothing", ADR 0022). After each change it emits `winner_changed` if the winner's (id, band, order) differs.
