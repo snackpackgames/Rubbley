@@ -57,18 +57,26 @@ jobs:
       # Claude Code's 2-minute Bash limit, and a backgrounded command never reports back in
       # a headless run. Failing here also stops the job before any model call.
       - name: Run hard rules H1-H12 and HF
+        id: rules
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
         run: |
+          set -o pipefail
           mkdir -p logs
           python3 scripts/pr_triage_rules.py --all | tee logs/pr-triage-verdicts.txt
-          [ -s logs/pr-triage-verdicts.txt ] || { echo "::error::rules script produced no output"; exit 1; }
+          if [ -s logs/pr-triage-verdicts.txt ]; then
+            echo "has_prs=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No open PRs against main; nothing to triage."
+            echo "has_prs=false" >> "$GITHUB_OUTPUT"
+          fi
 
       # The script marks a feel change by starting the reason with "needs-human-validation"
       # (lines read "#<pr> <verdict> <head_sha> needs-human-validation <reason>"). Add that
       # label here, without a model, so a feel change is flagged even if the Claude step
       # fails. Add only: the maintainer removes it after playtesting (ADR 0021).
       - name: Add needs-human-validation to feel changes
+        if: steps.rules.outputs.has_prs == 'true'
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
         run: |
@@ -81,6 +89,7 @@ jobs:
           done
 
       - name: Triage open PRs
+        if: steps.rules.outputs.has_prs == 'true'
         uses: anthropics/claude-code-action@v1
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
