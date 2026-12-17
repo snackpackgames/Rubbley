@@ -22,6 +22,8 @@
 [ext_resource type="Script" path="res://game/bodies/rubbley/rubbley_hit_flash.gd" id="20_hit_flash"]
 [ext_resource type="Resource" path="res://game/bodies/rubbley/hit_flash_tuning.tres" id="21_hit_flash_tuning"]
 [ext_resource type="Script" path="res://game/common/rng.gd" id="22_rng"]
+[ext_resource type="Script" uid="uid://bdbd1vncx3xo6" path="res://game/characters/reactions/reaction_layer.gd" id="23_reaction_layer"]
+[ext_resource type="Resource" uid="uid://s4plv8jr2eyhg" path="res://game/characters/reactions/reaction_catalog.tres" id="24_reaction_catalog"]
 
 [sub_resource type="SphereShape3D" id="SphereShape3D_collider"]
 resource_local_to_scene = true
@@ -173,5 +175,14 @@ visible = false
 cast_shadow = 0
 mesh = SubResource("SphereMesh_shield")
 surface_material_override/0 = SubResource("StandardMaterial3D_shield")
+
+[node name="OnScreen" type="VisibleOnScreenNotifier3D" parent="."]
+aabb = AABB(-2.5, -2.5, -2.5, 5.0, 5.0, 5.0)
+
+[node name="ReactionLayer" type="Node" parent="." node_paths=PackedStringArray("body", "on_screen")]
+script = ExtResource("23_reaction_layer")
+catalog = ExtResource("24_reaction_catalog")
+body = NodePath("..")
+on_screen = NodePath("../OnScreen")
 
 [editable path="Pop/Mesh"]

@@ -1,0 +1,217 @@
+[gd_resource type="Resource" script_class="ReactionCatalog" format=3 uid="uid://s4plv8jr2eyhg"]
+
+[ext_resource type="Script" path="res://game/characters/reactions/reaction_catalog.gd" id="1_catalog"]
+[ext_resource type="Script" path="res://game/characters/reactions/reaction_spec.gd" id="2_spec"]
+
+[sub_resource type="Resource" id="Resource_break_apart"]
+script = ExtResource("2_spec")
+reaction = 14
+priority = 13
+default_length_s = 0.9
+held_by_gameplay = false
+expression = 12
+settle_expression = 12
+settle_after_s = -1.0
+default_gaze = 1
+
+[sub_resource type="Resource" id="Resource_hit"]
+script = ExtResource("2_spec")
+reaction = 1
+priority = 12
+default_length_s = 0.5
+held_by_gameplay = false
+expression = 1
+settle_expression = 1
+settle_after_s = -1.0
+default_gaze = 1
+
+[sub_resource type="Resource" id="Resource_stunned"]
+script = ExtResource("2_spec")
+reaction = 2
+priority = 11
+default_length_s = 1.5
+held_by_gameplay = false
+expression = 2
+settle_expression = 2
+settle_after_s = -1.0
+default_gaze = 4
+
+[sub_resource type="Resource" id="Resource_deflect"]
+script = ExtResource("2_spec")
+reaction = 12
+priority = 10
+default_length_s = 0.5
+held_by_gameplay = false
+expression = 8
+settle_expression = 8
+settle_after_s = -1.0
+default_gaze = 1
+
+[sub_resource type="Resource" id="Resource_spin"]
+script = ExtResource("2_spec")
+reaction = 11
+priority = 9
+default_length_s = 0.7
+held_by_gameplay = false
+expression = 6
+settle_expression = 0
+settle_after_s = 0.55
+default_gaze = 3
+
+[sub_resource type="Resource" id="Resource_cast"]
+script = ExtResource("2_spec")
+reaction = 10
+priority = 8
+default_length_s = 0.25
+held_by_gameplay = false
+expression = 5
+settle_expression = 5
+settle_after_s = -1.0
+default_gaze = 1
+
+[sub_resource type="Resource" id="Resource_captured"]
+script = ExtResource("2_spec")
+reaction = 5
+priority = 7
+default_length_s = 0.6
+held_by_gameplay = false
+expression = 4
+settle_expression = 0
+settle_after_s = 0.6
+default_gaze = 1
+
+[sub_resource type="Resource" id="Resource_released"]
+script = ExtResource("2_spec")
+reaction = 6
+priority = 7
+default_length_s = 0.5
+held_by_gameplay = false
+expression = 7
+settle_expression = 7
+settle_after_s = -1.0
+default_gaze = 3
+
+[sub_resource type="Resource" id="Resource_pushed"]
+script = ExtResource("2_spec")
+reaction = 4
+priority = 6
+default_length_s = 0.5
+held_by_gameplay = false
+expression = 4
+settle_expression = 4
+settle_after_s = -1.0
+default_gaze = 1
+
+[sub_resource type="Resource" id="Resource_grow"]
+script = ExtResource("2_spec")
+reaction = 13
+priority = 5
+default_length_s = 0.4
+held_by_gameplay = false
+expression = 7
+settle_expression = 7
+settle_after_s = -1.0
+default_gaze = 1
+
+[sub_resource type="Resource" id="Resource_attracting"]
+script = ExtResource("2_spec")
+reaction = 9
+priority = 4
+default_length_s = 1.5
+held_by_gameplay = true
+expression = 3
+settle_expression = 3
+settle_after_s = -1.0
+default_gaze = 1
+
+[sub_resource type="Resource" id="Resource_pulled"]
+script = ExtResource("2_spec")
+reaction = 3
+priority = 4
+default_length_s = 1.5
+held_by_gameplay = true
+expression = 3
+settle_expression = 3
+settle_after_s = -1.0
+default_gaze = 1
+
+[sub_resource type="Resource" id="Resource_pulling"]
+script = ExtResource("2_spec")
+reaction = 8
+priority = 4
+default_length_s = 1.5
+held_by_gameplay = true
+expression = 3
+settle_expression = 3
+settle_after_s = -1.0
+default_gaze = 1
+
+[sub_resource type="Resource" id="Resource_orbited"]
+script = ExtResource("2_spec")
+reaction = 7
+priority = 3
+default_length_s = 0.8
+held_by_gameplay = false
+expression = 8
+settle_expression = 8
+settle_after_s = -1.0
+default_gaze = 1
+
+[sub_resource type="Resource" id="Resource_idle"]
+script = ExtResource("2_spec")
+reaction = 0
+priority = 0
+default_length_s = 0.0
+held_by_gameplay = true
+expression = 0
+settle_expression = 0
+settle_after_s = -1.0
+default_gaze = 1
+
+[sub_resource type="Resource" id="Resource_happy"]
+script = ExtResource("2_spec")
+reaction = 15
+priority = 0
+default_length_s = 1.5
+held_by_gameplay = false
+expression = 8
+settle_expression = 8
+settle_after_s = -1.0
+default_gaze = 1
+
+[sub_resource type="Resource" id="Resource_sad"]
+script = ExtResource("2_spec")
+reaction = 16
+priority = 0
+default_length_s = 1.5
+held_by_gameplay = false
+expression = 9
+settle_expression = 9
+settle_after_s = -1.0
+default_gaze = 1
+
+[sub_resource type="Resource" id="Resource_scared"]
+script = ExtResource("2_spec")
+reaction = 17
+priority = 0
+default_length_s = 1.5
+held_by_gameplay = false
+expression = 10
+settle_expression = 10
+settle_after_s = -1.0
+default_gaze = 1
+
+[sub_resource type="Resource" id="Resource_talking"]
+script = ExtResource("2_spec")
+reaction = 18
+priority = 0
+default_length_s = 1.5
+held_by_gameplay = false
+expression = 11
+settle_expression = 11
+settle_after_s = -1.0
+default_gaze = 1
+
+[resource]
+script = ExtResource("1_catalog")
+specs = Array[ExtResource("2_spec")]([SubResource("Resource_break_apart"), SubResource("Resource_hit"), SubResource("Resource_stunned"), SubResource("Resource_deflect"), SubResource("Resource_spin"), SubResource("Resource_cast"), SubResource("Resource_captured"), SubResource("Resource_released"), SubResource("Resource_pushed"), SubResource("Resource_grow"), SubResource("Resource_attracting"), SubResource("Resource_pulled"), SubResource("Resource_pulling"), SubResource("Resource_orbited"), SubResource("Resource_idle"), SubResource("Resource_happy"), SubResource("Resource_sad"), SubResource("Resource_scared"), SubResource("Resource_talking")])

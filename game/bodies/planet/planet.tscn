@@ -8,6 +8,8 @@
 [ext_resource type="Script" path="res://game/bodies/targetable.gd" id="5_targetable"]
 [ext_resource type="Material" path="res://game/bodies/targetable_glow.tres" id="6_glow"]
 [ext_resource type="Script" path="res://game/common/rng.gd" id="8_rng"]
+[ext_resource type="Script" uid="uid://bdbd1vncx3xo6" path="res://game/characters/reactions/reaction_layer.gd" id="9_reaction_layer"]
+[ext_resource type="Resource" uid="uid://s4plv8jr2eyhg" path="res://game/characters/reactions/reaction_catalog.tres" id="10_reaction_catalog"]
 
 [sub_resource type="SphereShape3D" id="collider"]
 radius = 8.0
@@ -42,5 +44,14 @@ gravity_body = NodePath("../GravityBody")
 collider = NodePath("../Collider")
 glow_mesh = NodePath("../Mesh/Ball")
 glow_material = ExtResource("6_glow")
+
+[node name="OnScreen" type="VisibleOnScreenNotifier3D" parent="."]
+aabb = AABB(-20, -20, -20, 40, 40, 40)
+
+[node name="ReactionLayer" type="Node" parent="." node_paths=PackedStringArray("body", "on_screen")]
+script = ExtResource("9_reaction_layer")
+catalog = ExtResource("10_reaction_catalog")
+body = NodePath("..")
+on_screen = NodePath("../OnScreen")
 
 [editable path="Mesh"]
