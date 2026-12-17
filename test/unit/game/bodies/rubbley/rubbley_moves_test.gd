@@ -52,11 +52,14 @@ func test_releasing_attract_on_self_restores_his_pull() -> void:
 	_frame.attract = MoveInputFrame.Attract.HELD
 	await step_seconds(tick_s)
 	var held_multiplier := gravity_body.gravega_multiplier
+	var held_passive_multiplier := gravity_body.passive_gravega_multiplier
 	_frame.attract = MoveInputFrame.Attract.RELEASED
 	await step_seconds(tick_s)
 
 	assert_float(held_multiplier).is_greater(1.0)
+	assert_float(held_passive_multiplier).is_greater(1.0)
 	assert_float(gravity_body.gravega_multiplier).is_equal(1.0)
+	assert_float(gravity_body.passive_gravega_multiplier).is_equal(1.0)
 
 
 ## An Attract whose release frame gameplay missed, as while paused, ends on the next frame
@@ -72,6 +75,7 @@ func test_a_missed_release_still_ends_attract() -> void:
 	_frame.attract = MoveInputFrame.Attract.IDLE
 	await step_seconds(tick_s)
 	assert_float(gravity_body.gravega_multiplier).is_equal(1.0)
+	assert_float(gravity_body.passive_gravega_multiplier).is_equal(1.0)
 
 
 ## A Targeted Attract on a glowing planet pulls Rubbley toward it harder than its gravity alone.
@@ -342,7 +346,11 @@ func _debris_pulled_in_m(attract: bool) -> float:
 		await _hold_attract(_rubbley.global_position, HOLD_S)
 	else:
 		await step_seconds(HOLD_S)
-	var closed_m := before_m - debris.global_position.distance_to(_rubbley.global_position)
+	var closed_m := (
+		before_m
+		if not is_instance_valid(debris)
+		else before_m - debris.global_position.distance_to(_rubbley.global_position)
+	)
 	_world.free()
 	return closed_m
 

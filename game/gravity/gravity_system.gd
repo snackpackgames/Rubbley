@@ -41,6 +41,7 @@ func _physics_process(delta: float) -> void:
 	var masses := PackedFloat64Array()
 	var roles := PackedInt32Array()
 	var multipliers := PackedFloat64Array()
+	var passive_multipliers := PackedFloat64Array()
 	var velocities := PackedVector3Array()
 	var linear_damps := PackedFloat64Array()
 	var capture_radii := PackedFloat64Array()
@@ -49,6 +50,7 @@ func _physics_process(delta: float) -> void:
 	masses.resize(count)
 	roles.resize(count)
 	multipliers.resize(count)
+	passive_multipliers.resize(count)
 	velocities.resize(count)
 	linear_damps.resize(count)
 	capture_radii.resize(count)
@@ -60,6 +62,7 @@ func _physics_process(delta: float) -> void:
 		masses[i] = body.mass
 		roles[i] = gravity_body.role
 		multipliers[i] = gravity_body.gravega_multiplier
+		passive_multipliers[i] = gravity_body.passive_gravega_multiplier
 		velocities[i] = body.linear_velocity
 		linear_damps[i] = body.linear_damp
 		var play_plane_body := body as PlayPlaneBody
@@ -73,7 +76,14 @@ func _physics_process(delta: float) -> void:
 			)
 
 	var pair_multipliers := _pair_multipliers(gravity_bodies)
-	var totals := _solver.forces(positions, masses, roles, multipliers, pair_multipliers)
+	var totals := _solver.forces(
+		positions,
+		masses,
+		roles,
+		multipliers,
+		pair_multipliers,
+		passive_multipliers,
+	)
 	var capture := _capture_assist.forces(
 		positions,
 		velocities,
