@@ -153,6 +153,7 @@ func _physics_process(delta: float) -> void:
 			rubbley_hit_radius_m = _metres_across(_pointer, _rubbley_touch_radius_px())
 		_:
 			_cursor_fade.hide_now()
+			rubbley_hit_radius_m = _metres_across(_pointer, _rubbley_mouse_radius_px())
 	frame = _latch.tick(aim, nudge, _anything_held())
 	frame.aim_hit_radius_m = hit_radius_m
 	frame.aim_rubbley_hit_radius_m = rubbley_hit_radius_m
@@ -343,6 +344,11 @@ func _now_s() -> float:
 # How far past Rubbley's edge a finger still counts as on him, in pixels.
 func _rubbley_touch_radius_px() -> float:
 	return maxf(tuning.rubbley_touch_radius, tuning.touch_hit_radius) * _unit_px
+
+
+# How far past Rubbley's edge a mouse click still counts as on him, in pixels.
+func _rubbley_mouse_radius_px() -> float:
+	return tuning.rubbley_mouse_radius * _unit_px
 
 
 # How far a pinch centre or a long press forgives, in pixels.

@@ -362,6 +362,7 @@ func _check_input_tuning(tuning: InputTuning, path: String) -> void:
 		tuning.nudge_full_drag,
 	)
 	assert_float(tuning.touch_hit_radius).override_failure_message(path).is_greater(0.0)
+	assert_float(tuning.rubbley_mouse_radius).override_failure_message(path).is_greater(0.0)
 	# A long press waits past the second-finger window, so a pinch pairs first, but no more
 	# than half a second, and its slop
 	# is under the swipe distance, so a long press never swipes.

@@ -54,8 +54,10 @@ static func resolve(
 			deepest = past_edge
 			target.kind = Kind.CELESTIAL_BODY
 			target.body_index = i
+	var inside_body := target.kind == Kind.CELESTIAL_BODY and deepest <= 0.0
+	var rubbley_radius := maxf(rubbley_hit_radius_m, hit_radius_m)
 	var extra_m := maxf(rubbley_hit_radius_m - hit_radius_m, 0.0)
-	if deepest > 0.0 and past_rubbley - extra_m <= deepest + _TIE_M:
+	if not inside_body and rubbley_radius > 0.0 and past_rubbley - extra_m <= deepest + _TIE_M:
 		target.kind = Kind.RUBBLEY
 		target.body_index = -1
 	return target

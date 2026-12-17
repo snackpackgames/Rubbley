@@ -62,3 +62,6 @@ extends Resource
 ## long press that Attracts on self, and a pinch-out that Repels as a Pulse. Generous, as
 ## he is the target touched most; never less than [member touch_hit_radius].
 @export_range(0.0, 1.0, 0.01) var rubbley_touch_radius := 0.3
+## How far past Rubbley's edge a mouse click still counts as on him: for Attract on self
+## and Repel Pulse, so he stays easy to click when his Mass is small.
+@export_range(0.0, 1.0, 0.01) var rubbley_mouse_radius := 0.1

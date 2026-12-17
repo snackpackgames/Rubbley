@@ -161,5 +161,29 @@ func test_an_aim_inside_a_body_beats_rubbleys_hit_radius() -> void:
 	assert_int(target.kind).is_equal(AimTarget.Kind.CELESTIAL_BODY)
 
 
+## Rubbley's own hit radius works even when the shared hit radius is 0, as with a mouse.
+func test_rubbleys_hit_radius_works_with_zero_shared_hit_radius() -> void:
+	var aim := Vector3(13.5, 0, 0)
+	var target := AimTarget.resolve(
+		aim,
+		RUBBLEY_AT,
+		RUBBLEY_RADIUS_M,
+		BODY_POSITIONS,
+		BODY_RADII,
+		0.0,
+		3.0,
+	)
+	assert_int(target.kind).is_equal(AimTarget.Kind.RUBBLEY)
+
+
+## With a zero shared hit radius, an aim squarely inside a body still beats Rubbley's hit radius.
+func test_an_aim_inside_a_body_beats_rubbleys_hit_radius_with_zero_shared_radius() -> void:
+	var positions: PackedVector3Array = [Vector3(14, 0, 0)]
+	var radii: PackedFloat64Array = [1.0]
+	var aim := Vector3(13.5, 0, 0)
+	var target := AimTarget.resolve(aim, RUBBLEY_AT, RUBBLEY_RADIUS_M, positions, radii, 0.0, 3.0)
+	assert_int(target.kind).is_equal(AimTarget.Kind.CELESTIAL_BODY)
+
+
 func _resolve(aim: Vector3) -> AimTarget:
 	return AimTarget.resolve(aim, RUBBLEY_AT, RUBBLEY_RADIUS_M, BODY_POSITIONS, BODY_RADII)
