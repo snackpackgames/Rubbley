@@ -62,6 +62,10 @@ _Avoid_: World, Area
 The band of Mass a Chapter's content is built around. Each Chapter climbs to a heavier Scale Class, so what threatened Rubbley in one becomes his Debris in the next, and its enemies shift from critters toward bodies with a will of their own.
 _Avoid_: weight class, tier, size class, scale (unqualified)
 
+**Scale Ladder**:
+The ordered sequence of Scale Classes that a run of Chapters climbs, from dust and pebbles up to star systems. Each rung is a setting where bodies of that size live, and each Chapter's backdrop shows the next rung up. A side Chapter shares a rung with another Chapter instead of climbing.
+_Avoid_: progression (unqualified), tier list
+
 **Chapter map**:
 The Candy Crush–style map the player picks Stages from, Chapter by Chapter, with locked Stages, branches and shortcuts.
 _Avoid_: world map, level select
