@@ -1,0 +1,55 @@
+[gd_resource type="Resource" script_class="BodyMotionTuning" format=3 uid="uid://c4hbm7tq2rwye"]
+
+[ext_resource type="Script" path="res://game/characters/body_motion/body_motion_tuning.gd" id="1_tuning"]
+
+[resource]
+script = ExtResource("1_tuning")
+spring_stiffness = 140.0
+spring_damping = 9.0
+largest_squash = 0.2
+largest_stretch_multiple = 1.5
+idle_bob_r = 0.015
+idle_bob_hz = 0.35
+idle_breathe = 0.008
+idle_breathe_hz = 0.25
+hit_squash_impulse_per_s = 3.0
+hit_wobble = 0.03
+hit_wobble_hz = 5.0
+hit_wobble_decay_per_s = 5.0
+stunned_sway_deg = 6.0
+stunned_sway_hz = 0.7
+stunned_drift_r = 0.03
+stunned_fade_in_s = 0.2
+stunned_fade_out_s = 0.3
+pulled_stretch = 0.1
+pulled_ease_in_s = 0.1
+pulled_tremble_r = 0.01
+pulling_stretch = 0.06
+pulling_ease_in_s = 0.1
+pulling_tremble_r = 0.005
+pull_tremble_hz = 30.0
+pushed_squash_impulse_per_s = 3.0
+pushed_held_squash = 0.05
+captured_stretch = 0.1
+captured_ease_in_s = 0.05
+released_stretch = 0.18
+released_relax_s = 0.4
+orbited_swell = 0.04
+attracting_swell = 0.04
+attracting_tremble_r = 0.01
+attracting_tremble_hz = 15.0
+attracting_tremble_ramp_s = 0.15
+cast_pop = 0.1
+cast_pop_hold_s = 0.07
+grow_swell = 0.1
+grow_rise_s = 0.05
+tremble_chase_per_s = 60.0
+tremble_vertical_share = 0.3
+spin_twist_deg = 25.0
+spin_twist_squash = 0.06
+spin_turns = 2.0
+spin_release_s = 0.45
+spin_ease_back_s = 0.15
+spin_brake_frames = 2
+spin_twist_frames = 3
+spin_hold_frames = 1
