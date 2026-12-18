@@ -18,7 +18,7 @@ radius = 8.0
 mass = 250.0
 script = ExtResource("1_body")
 tuning = ExtResource("2_tuning")
-spin_visual = NodePath("Mesh")
+spin_visual = NodePath("Visual/Mesh")
 rng = NodePath("Rng")
 
 [node name="Rng" type="Node" parent="."]
@@ -27,10 +27,13 @@ script = ExtResource("8_rng")
 [node name="Collider" type="CollisionShape3D" parent="."]
 shape = SubResource("collider")
 
-[node name="Mesh" parent="." instance=ExtResource("7_ball")]
+[node name="Visual" type="Node3D" parent="."]
+physics_interpolation_mode = 2
+
+[node name="Mesh" parent="Visual" instance=ExtResource("7_ball")]
 transform = Transform3D(8, 0, 0, 0, 8, 0, 0, 0, 8, 0, 0, 0)
 
-[node name="Ball" parent="Mesh" index="0"]
+[node name="Ball" parent="Visual/Mesh" index="0"]
 material_override = ExtResource("3_material")
 
 [node name="GravityBody" type="Node" parent="." node_paths=PackedStringArray("body")]
@@ -42,7 +45,7 @@ body = NodePath("..")
 script = ExtResource("5_targetable")
 gravity_body = NodePath("../GravityBody")
 collider = NodePath("../Collider")
-glow_mesh = NodePath("../Mesh/Ball")
+glow_mesh = NodePath("../Visual/Mesh/Ball")
 glow_material = ExtResource("6_glow")
 
 [node name="OnScreen" type="VisibleOnScreenNotifier3D" parent="."]
@@ -54,4 +57,4 @@ catalog = ExtResource("10_reaction_catalog")
 body = NodePath("..")
 on_screen = NodePath("../OnScreen")
 
-[editable path="Mesh"]
+[editable path="Visual/Mesh"]
