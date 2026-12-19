@@ -33,6 +33,14 @@ _Avoid_: ripple (unqualified), shockwave, anti-well
 Rubbley's power to change the gravity between himself and other bodies. Attract and Repel are uses of Gravega.
 _Avoid_: Graviga (the old name, dropped because it evokes the Final Fantasy spell)
 
+**Gravega Violet**:
+The one colour that marks Gravega on screen, shared by every use of Attract and Repel and used for nothing else. Which of the two a player sees is told by direction: inward is Attract, outward is Repel.
+_Avoid_: purple (unqualified), attract colour
+
+**Gravega Beam**:
+The violet beam a Targeted Attract or Targeted Repel draws between Rubbley and the glowing body, rooted at the heavier of the two.
+_Avoid_: tether, tractor beam, line
+
 **Orbit**:
 The state of a lighter body circling a heavier one under gravity. Orbit is a state, not a move: a body enters it by being captured and leaves it by being pushed out.
 _Avoid_: using "Orbit" as the name of a move (the moves are Attract, Repel, Spin)
