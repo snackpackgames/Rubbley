@@ -88,6 +88,10 @@ _Avoid_: wall, terrain (as a general term)
 A Stage Feature that senses Rubbley and acts against him. Every Enemy can be beaten, and a beaten one is replaced by the Debris and Materials it spills.
 _Avoid_: foe, mob, monster
 
+**Ring Lane**:
+An Obstacle band that carries every body inside it along its length at its own speed and direction. Lanes side by side can run at different speeds or opposite ways.
+_Avoid_: current, conveyor, stream (unqualified)
+
 **Set-piece**:
 A reusable arrangement of Stage Features, which may include other Set-pieces, built around one gravity idea such as an orbit chain or a slingshot gate.
 _Avoid_: encounter, room, chunk
