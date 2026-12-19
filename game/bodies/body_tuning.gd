@@ -21,3 +21,5 @@ extends Resource
 ## As a primary, the distance in metres inside which a slower, lighter capturable body
 ## is helped into Orbit round it. 0 captures nothing. Keep it inside the max range.
 @export_range(0.0, 100.0, 0.1, "or_greater") var capture_radius_m := 0.0
+## The Character's Floating Face. Null for a body that wears none, such as debris.
+@export var face: CharacterFace

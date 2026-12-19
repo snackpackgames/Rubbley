@@ -1,0 +1,128 @@
+[gd_resource type="Resource" script_class="FaceStyle" format=3 uid="uid://8416yewi44rf"]
+
+[ext_resource type="Script" path="res://game/characters/faces/face_style.gd" id="1_style"]
+[ext_resource type="Resource" uid="uid://bcjmcjyihpfr6" path="res://game/bodies/rubbley/face/rubbley_atlas.tres" id="2_atlas"]
+[ext_resource type="Script" path="res://game/characters/faces/face_sequence.gd" id="3_sequence"]
+[ext_resource type="Script" path="res://game/characters/faces/face_expression.gd" id="4_expression"]
+
+[sub_resource type="Resource" id="blink"]
+script = ExtResource("3_sequence")
+parts = Array[StringName]([&"eye_closed"])
+
+[sub_resource type="Resource" id="talk"]
+script = ExtResource("3_sequence")
+parts = Array[StringName]([&"mouth_talk_a", &"mouth_talk_b", &"mouth_talk_c", &"mouth_talk_b"])
+
+[sub_resource type="Resource" id="neutral"]
+script = ExtResource("4_expression")
+expression = 0
+eye = &"eye_open"
+pupil = &"pupil_dot"
+brow = &"brow_neutral"
+mouth = &"mouth_neutral"
+
+[sub_resource type="Resource" id="hurt"]
+script = ExtResource("4_expression")
+expression = 1
+eye = &"eye_squint"
+pupil = &""
+brow = &"brow_worried"
+mouth = &"mouth_gritted"
+
+[sub_resource type="Resource" id="stunned"]
+script = ExtResource("4_expression")
+expression = 2
+eye = &"eye_dizzy"
+pupil = &""
+brow = &"brow_neutral"
+mouth = &"mouth_wavy"
+
+[sub_resource type="Resource" id="strain"]
+script = ExtResource("4_expression")
+expression = 3
+eye = &"eye_squint"
+pupil = &""
+brow = &"brow_furrow"
+mouth = &"mouth_gritted"
+
+[sub_resource type="Resource" id="surprised"]
+script = ExtResource("4_expression")
+expression = 4
+eye = &"eye_wide"
+pupil = &"pupil_small"
+brow = &"brow_raised"
+mouth = &"mouth_o"
+
+[sub_resource type="Resource" id="effort"]
+script = ExtResource("4_expression")
+expression = 5
+eye = &"eye_half"
+pupil = &"pupil_dot"
+brow = &"brow_angry"
+mouth = &"mouth_o"
+
+[sub_resource type="Resource" id="spin"]
+script = ExtResource("4_expression")
+expression = 6
+eye = &"eye_half"
+pupil = &"pupil_dot"
+brow = &"brow_angry"
+mouth = &"mouth_grin"
+
+[sub_resource type="Resource" id="excited"]
+script = ExtResource("4_expression")
+expression = 7
+eye = &"eye_wide"
+pupil = &"pupil_dot"
+brow = &"brow_raised"
+mouth = &"mouth_grin"
+
+[sub_resource type="Resource" id="happy"]
+script = ExtResource("4_expression")
+expression = 8
+eye = &"eye_happy"
+pupil = &""
+brow = &"brow_raised"
+mouth = &"mouth_neutral"
+
+[sub_resource type="Resource" id="sad"]
+script = ExtResource("4_expression")
+expression = 9
+eye = &"eye_sad"
+pupil = &"pupil_dot"
+brow = &"brow_worried"
+mouth = &"mouth_frown"
+
+[sub_resource type="Resource" id="scared"]
+script = ExtResource("4_expression")
+expression = 10
+eye = &"eye_wide"
+pupil = &"pupil_small"
+brow = &"brow_worried"
+mouth = &"mouth_wavy"
+
+[sub_resource type="Resource" id="talking"]
+script = ExtResource("4_expression")
+expression = 11
+eye = &"eye_open"
+pupil = &"pupil_dot"
+brow = &"brow_neutral"
+mouth = &"mouth_flat"
+mouth_sequence = SubResource("talk")
+
+[sub_resource type="Resource" id="doomed"]
+script = ExtResource("4_expression")
+expression = 12
+eye = &"eye_wide"
+pupil = &"pupil_small"
+brow = &"brow_worried"
+mouth = &"mouth_o"
+
+[resource]
+script = ExtResource("1_style")
+atlas = ExtResource("2_atlas")
+expressions = Array[ExtResource("4_expression")]([SubResource("neutral"), SubResource("hurt"), SubResource("stunned"), SubResource("strain"), SubResource("surprised"), SubResource("effort"), SubResource("spin"), SubResource("excited"), SubResource("happy"), SubResource("sad"), SubResource("scared"), SubResource("talking"), SubResource("doomed")])
+blink = SubResource("blink")
+talk = SubResource("talk")
+blinkable_eyes = Array[StringName]([&"eye_open", &"eye_wide", &"eye_half", &"eye_sad"])
+pupil_travel_px = 12.8
