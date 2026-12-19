@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="CharacterFace" format=3 uid="uid://v4sgqutzw1fa"]
+
+[ext_resource type="Script" path="res://game/characters/faces/character_face.gd" id="1_face"]
+[ext_resource type="Resource" uid="uid://2w6bj9gvr84d" path="res://game/characters/faces/common/common_face.tres" id="2_style"]
+
+[resource]
+script = ExtResource("1_face")
+style = ExtResource("2_style")
+tint = Color(0.25, 0.4, 0.65, 1)
+face_scale = 1.15
