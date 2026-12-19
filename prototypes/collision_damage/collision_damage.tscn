@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://bcolldamage136"]
+
+[ext_resource type="Script" path="res://prototypes/collision_damage/collision_damage.gd" id="1_cd"]
+
+[node name="CollisionDamage" type="Node"]
+script = ExtResource("1_cd")
