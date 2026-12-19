@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="CharacterFace" format=3 uid="uid://c2mrdotke6gw"]
+
+[ext_resource type="Script" path="res://game/characters/faces/character_face.gd" id="1_face"]
+[ext_resource type="Resource" uid="uid://8416yewi44rf" path="res://game/bodies/rubbley/face/rubbley_face.tres" id="2_style"]
+
+[resource]
+script = ExtResource("1_face")
+style = ExtResource("2_style")
+tint = Color(1, 1, 1, 1)
+face_scale = 1.15
