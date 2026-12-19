@@ -6,6 +6,12 @@ extends Node
 ##
 ## Run with [code]-- --capture=<dir>[/code] to cycle every technique by itself, save a
 ## screenshot of each into that directory, print frame stats and quit.
+##
+## Run with [code]-- --bench[/code], or press B, to benchmark on a device: vsync off, no
+## trails then each technique for 5 s, a [code][bench][/code] line each (fps, average,
+## p95 and p99 frame time, trail CPU, draw calls), screenshots in [code]user://bench[/code],
+## then quit. On Android, put [code]--bench[/code] in the export preset's
+## [code]command_line/extra_args[/code] and read the lines with [code]adb logcat -s godot[/code].
 
 const SANDBOX := preload("res://game/levels/sandbox_level.tscn")
 const TECHNIQUE_KEYS := {
@@ -44,6 +50,8 @@ func _ready() -> void:
 	for argument in OS.get_cmdline_user_args():
 		if argument.begins_with("--capture="):
 			_capture.call_deferred(argument.trim_prefix("--capture="))
+	if "--bench" in OS.get_cmdline_user_args():
+		_bench.call_deferred()
 
 
 func _process(_delta: float) -> void:
@@ -65,6 +73,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_teleport(false)
 	elif key.physical_keycode == KEY_F:
 		_free_debris()
+	elif key.physical_keycode == KEY_B:
+		_bench()
 
 
 func _stats_line() -> String:
@@ -123,3 +133,53 @@ func _save(directory: String, file_name: String) -> void:
 	var image := get_viewport().get_texture().get_image()
 	image.save_png(directory.path_join(file_name + ".png"))
 
+
+func _bench() -> void:
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	Engine.max_fps = 0
+	var directory := OS.get_user_data_dir().path_join("bench")
+	DirAccess.make_dir_recursive_absolute(directory)
+	print("[bench] device=%s gpu=%s %s cores=%d" % [OS.get_model_name(), RenderingServer.get_video_adapter_name(), RenderingServer.get_video_adapter_api_version(), OS.get_processor_count()])
+	await _wait_s(3.0)
+	var order: Array = [-1]
+	order.append_array(TECHNIQUE_KEYS.values())
+	for technique: int in order:
+		_trails.visible = technique >= 0
+		_trails.process_mode = Node.PROCESS_MODE_INHERIT if technique >= 0 else Node.PROCESS_MODE_DISABLED
+		if technique >= 0:
+			_trails.technique = technique as MotionTrails.Technique
+		await _wait_s(1.0)
+		var frames: Array[float] = []
+		var physics_ms := 0.0
+		var start := Time.get_ticks_usec()
+		var last := start
+		while Time.get_ticks_usec() - start < 5_000_000:
+			await get_tree().process_frame
+			var now := Time.get_ticks_usec()
+			frames.append((now - last) / 1000.0)
+			physics_ms += Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0
+			last = now
+		frames.sort()
+		var total := 0.0
+		for f in frames:
+			total += f
+		var label := "none" if technique < 0 else NAMES[technique]
+		print("[bench] %-11s fps=%6.1f avg=%5.2fms p95=%5.2fms p99=%5.2fms trail_cpu=%5.0fus physics=%5.2fms draws=%d trails=%d" % [
+			label, frames.size() / (total / 1000.0), total / frames.size(),
+			frames[int(frames.size() * 0.95)], frames[int(frames.size() * 0.99)],
+			_trails.cpu_us_average() if technique >= 0 else 0.0,
+			physics_ms / frames.size(),
+			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
+			_trails.trail_count()])
+		await _save(directory, label)
+	_trails.visible = true
+	_trails.process_mode = Node.PROCESS_MODE_INHERIT
+	_trails.technique = MotionTrails.Technique.SHADER_RING
+	await _wait_s(1.5)
+	_teleport(true)
+	for _i in 6:
+		_free_debris()
+	await _wait_s(0.3)
+	await _save(directory, "shader_ring_teleport_and_freed")
+	print("[bench] done dir=%s" % directory)
+	get_tree().quit()
