@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="FaceAtlas" format=3 uid="uid://beewumpqyay66"]
+
+[ext_resource type="Script" path="res://game/characters/faces/face_atlas.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://game/characters/faces/common/common_atlas.png" id="2_color"]
+[ext_resource type="Texture2D" path="res://game/characters/faces/common/common_tint.png" id="3_tint"]
+
+[resource]
+script = ExtResource("1_script")
+color = ExtResource("2_color")
+tint = ExtResource("3_tint")
+columns = 5
+rows = 5
+cells = Dictionary[StringName, int]({&"brow_angry": 0, &"brow_furrow": 1, &"brow_neutral": 2, &"brow_raised": 3, &"brow_worried": 4, &"eye_closed": 5, &"eye_dizzy": 6, &"eye_half": 7, &"eye_happy": 8, &"eye_open": 9, &"eye_sad": 10, &"eye_squint": 11, &"eye_wide": 12, &"mouth_flat": 13, &"mouth_frown": 14, &"mouth_grin": 15, &"mouth_gritted": 16, &"mouth_neutral": 17, &"mouth_o": 18, &"mouth_talk_a": 19, &"mouth_talk_b": 20, &"mouth_talk_c": 21, &"mouth_wavy": 22, &"pupil_dot": 23, &"pupil_small": 24})
