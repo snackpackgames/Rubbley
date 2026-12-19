@@ -115,3 +115,17 @@ func test_shipped_body_motion_values_sit_in_their_bands() -> void:
 				.override_failure_message("%s is %.3f, outside %.3f–%.3f"
 		% [export_name, value, least, most]) \
 				.is_between(least - 1e-6, most + 1e-6)
+
+
+## Every shipped Character Face's size sits between the neighbours of the 1.15 R the
+## maintainer picked from the prototype's face size list (0.8, 0.95, 1.15, 1.35, 1.6).
+func test_shipped_face_scales_sit_in_their_band() -> void:
+	var faces: Array[CharacterFace] = [
+		load("res://game/bodies/rubbley/rubbley_character_face.tres"),
+		load("res://game/characters/faces/planet_character_face.tres"),
+	]
+	for face in faces:
+		assert_float(face.face_scale) \
+				.override_failure_message("%s face_scale %.2f is outside 0.95–1.35"
+		% [face.resource_path, face.face_scale]) \
+				.is_between(0.95, 1.35)
