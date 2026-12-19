@@ -8,7 +8,7 @@
     }
   },
   "enabledPlugins": {
-    "superpowers@claude-plugins-official": false,
+    "superpowers@claude-plugins-official": true,
     "snackpackgames-claude-plugins@snackpackgames": true
   },
   "permissions": {
