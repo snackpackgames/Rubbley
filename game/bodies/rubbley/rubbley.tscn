@@ -24,6 +24,8 @@
 [ext_resource type="Script" path="res://game/common/rng.gd" id="22_rng"]
 [ext_resource type="Script" uid="uid://bdbd1vncx3xo6" path="res://game/characters/reactions/reaction_layer.gd" id="23_reaction_layer"]
 [ext_resource type="Resource" uid="uid://s4plv8jr2eyhg" path="res://game/characters/reactions/reaction_catalog.tres" id="24_reaction_catalog"]
+[ext_resource type="Script" uid="uid://c2c4ye164segq" path="res://game/characters/body_motion/reaction_body.gd" id="25_reaction_body"]
+[ext_resource type="Resource" uid="uid://c4hbm7tq2rwye" path="res://game/characters/body_motion/body_motion_tuning.tres" id="26_body_motion_tuning"]
 
 [sub_resource type="SphereShape3D" id="SphereShape3D_collider"]
 resource_local_to_scene = true
@@ -80,12 +82,15 @@ script = ExtResource("22_rng")
 [node name="Collider" type="CollisionShape3D" parent="."]
 shape = SubResource("SphereShape3D_collider")
 
-[node name="Pop" type="Node3D" parent="."]
+[node name="Visual" type="Node3D" parent="."]
+physics_interpolation_mode = 2
 
-[node name="Mesh" parent="Pop" instance=ExtResource("3_rock")]
+[node name="Pop" type="Node3D" parent="Visual"]
+
+[node name="Mesh" parent="Visual/Pop" instance=ExtResource("3_rock")]
 transform = Transform3D(0.75, 0, 0, 0, 0.75, 0, 0, 0, 0.75, 0, 0, 0)
 
-[node name="Rock" parent="Pop/Mesh" index="0"]
+[node name="Rock" parent="Visual/Pop/Mesh" index="0"]
 material_override = ExtResource("4_material")
 
 [node name="GravityBody" type="Node" parent="." node_paths=PackedStringArray("body")]
@@ -117,7 +122,7 @@ damage_tuning = ExtResource("13_damage")
 live_stats = NodePath("../LiveStats")
 body = NodePath("..")
 collider = NodePath("../Collider")
-mesh = NodePath("../Pop/Mesh")
+mesh = NodePath("../Visual/Pop/Mesh")
 moves = NodePath("../Moves")
 spin = NodePath("../Spin")
 
@@ -125,7 +130,7 @@ spin = NodePath("../Spin")
 script = ExtResource("14_pop")
 tuning = ExtResource("15_pop_tuning")
 mass = NodePath("../Mass")
-pivot = NodePath("../Pop")
+pivot = NodePath("../Visual/Pop")
 
 [node name="AttractRings" type="MeshInstance3D" parent="."]
 physics_interpolation_mode = 2
@@ -168,7 +173,7 @@ waves = NodePath("../RepelWaves")
 script = ExtResource("20_hit_flash")
 tuning = ExtResource("21_hit_flash_tuning")
 mass = NodePath("../Mass")
-mesh = NodePath("../Pop/Mesh/Rock")
+mesh = NodePath("../Visual/Pop/Mesh/Rock")
 
 [node name="Shield" type="MeshInstance3D" parent="."]
 visible = false
@@ -185,4 +190,13 @@ catalog = ExtResource("24_reaction_catalog")
 body = NodePath("..")
 on_screen = NodePath("../OnScreen")
 
-[editable path="Pop/Mesh"]
+[node name="ReactionBody" type="Node" parent="." node_paths=PackedStringArray("layer", "body", "visual", "collider", "rng")]
+script = ExtResource("25_reaction_body")
+layer = NodePath("../ReactionLayer")
+body = NodePath("..")
+visual = NodePath("../Visual")
+collider = NodePath("../Collider")
+tuning = ExtResource("26_body_motion_tuning")
+rng = NodePath("../Rng")
+
+[editable path="Visual/Pop/Mesh"]

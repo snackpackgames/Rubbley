@@ -4,6 +4,7 @@ extends GdUnitTestSuite
 ## list, the band's source is named beside it.
 
 const CATALOG := preload("res://game/characters/reactions/reaction_catalog.tres")
+const BODY_MOTION_TUNING := preload("res://game/characters/body_motion/body_motion_tuning.tres")
 
 
 ## Every played Reaction's default length sits in its band.
@@ -41,4 +42,76 @@ func test_shipped_reaction_lengths_sit_in_their_bands() -> void:
 		assert_float(spec.default_length_s) \
 				.override_failure_message("%s lasts %.2f s, outside %.2f–%.2f s"
 		% [Reaction.Id.keys()[id], spec.default_length_s, least, most]) \
+				.is_between(least - 1e-6, most + 1e-6)
+
+
+## Every shipped body motion value sits in its band.
+func test_shipped_body_motion_values_sit_in_their_bands() -> void:
+	# [export, least, most]. Bands are the prototype's lists (#220) unless a comment says.
+	var bands: Array = [
+		["spring_stiffness", 80.0, 450.0],
+		["spring_damping", 6.0, 22.0],
+		["largest_squash", 0.12, 0.5],
+		# A prototype constant.
+		["largest_stretch_multiple", 1.5, 1.5],
+		["idle_bob_r", 0.0, 0.08],
+		["idle_bob_hz", 0.2, 0.8],
+		["idle_breathe", 0.0, 0.04],
+		["idle_breathe_hz", 0.15, 0.6],
+		["hit_squash_impulse_per_s", 1.5, 12.0],
+		["hit_wobble", 0.0, 0.15],
+		["hit_wobble_hz", 3.0, 10.0],
+		["hit_wobble_decay_per_s", 3.0, 12.0],
+		["stunned_sway_deg", 3.0, 22.0],
+		["stunned_sway_hz", 0.4, 1.5],
+		["stunned_drift_r", 0.0, 0.1],
+		# Prototype constants.
+		["stunned_fade_in_s", 0.2, 0.2],
+		["stunned_fade_out_s", 0.3, 0.3],
+		["pulled_stretch", 0.05, 0.3],
+		["pulled_ease_in_s", 0.05, 0.35],
+		["pulled_tremble_r", 0.0, 0.04],
+		["pulling_stretch", 0.03, 0.22],
+		["pulling_ease_in_s", 0.05, 0.35],
+		["pulling_tremble_r", 0.0, 0.02],
+		# The prototype's default tremble rate.
+		["pull_tremble_hz", 30.0, 30.0],
+		["pushed_squash_impulse_per_s", 1.5, 8.0],
+		["pushed_held_squash", 0.0, 0.15],
+		["captured_stretch", 0.05, 0.25],
+		["captured_ease_in_s", 0.05, 0.2],
+		["released_stretch", 0.1, 0.35],
+		["released_relax_s", 0.2, 1.0],
+		["orbited_swell", 0.02, 0.1],
+		["attracting_swell", 0.02, 0.1],
+		["attracting_tremble_r", 0.005, 0.035],
+		["attracting_tremble_hz", 15.0, 45.0],
+		# A prototype constant.
+		["attracting_tremble_ramp_s", 0.15, 0.15],
+		["cast_pop", 0.06, 0.22],
+		["cast_pop_hold_s", 0.04, 0.15],
+		["grow_swell", 0.05, 0.22],
+		["grow_rise_s", 0.05, 0.2],
+		# Pinned exactly by #142 and #220.
+		["tremble_chase_per_s", 60.0, 60.0],
+		["tremble_vertical_share", 0.3, 0.3],
+		["spin_twist_deg", 15.0, 60.0],
+		# A prototype constant.
+		["spin_twist_squash", 0.06, 0.06],
+		["spin_turns", 1.0, 4.0],
+		["spin_release_s", 0.3, 0.8],
+		["spin_ease_back_s", 0.15, 0.5],
+		# The windup's frames at 60 fps, pinned exactly by #60.
+		["spin_brake_frames", 2.0, 2.0],
+		["spin_twist_frames", 3.0, 3.0],
+		["spin_hold_frames", 1.0, 1.0],
+	]
+	for band: Array in bands:
+		var export_name: String = band[0]
+		var least: float = band[1]
+		var most: float = band[2]
+		var value: float = BODY_MOTION_TUNING.get(export_name)
+		assert_float(value) \
+				.override_failure_message("%s is %.3f, outside %.3f–%.3f"
+		% [export_name, value, least, most]) \
 				.is_between(least - 1e-6, most + 1e-6)
