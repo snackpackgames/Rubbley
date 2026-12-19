@@ -10,6 +10,8 @@
 [ext_resource type="Script" path="res://game/common/rng.gd" id="8_rng"]
 [ext_resource type="Script" uid="uid://bdbd1vncx3xo6" path="res://game/characters/reactions/reaction_layer.gd" id="9_reaction_layer"]
 [ext_resource type="Resource" uid="uid://s4plv8jr2eyhg" path="res://game/characters/reactions/reaction_catalog.tres" id="10_reaction_catalog"]
+[ext_resource type="Script" uid="uid://c2c4ye164segq" path="res://game/characters/body_motion/reaction_body.gd" id="11_reaction_body"]
+[ext_resource type="Resource" uid="uid://c4hbm7tq2rwye" path="res://game/characters/body_motion/body_motion_tuning.tres" id="12_body_motion_tuning"]
 
 [sub_resource type="SphereShape3D" id="collider"]
 radius = 8.0
@@ -18,7 +20,7 @@ radius = 8.0
 mass = 250.0
 script = ExtResource("1_body")
 tuning = ExtResource("2_tuning")
-spin_visual = NodePath("Mesh")
+spin_visual = NodePath("Visual/Mesh")
 rng = NodePath("Rng")
 
 [node name="Rng" type="Node" parent="."]
@@ -27,10 +29,13 @@ script = ExtResource("8_rng")
 [node name="Collider" type="CollisionShape3D" parent="."]
 shape = SubResource("collider")
 
-[node name="Mesh" parent="." instance=ExtResource("7_ball")]
+[node name="Visual" type="Node3D" parent="."]
+physics_interpolation_mode = 2
+
+[node name="Mesh" parent="Visual" instance=ExtResource("7_ball")]
 transform = Transform3D(8, 0, 0, 0, 8, 0, 0, 0, 8, 0, 0, 0)
 
-[node name="Ball" parent="Mesh" index="0"]
+[node name="Ball" parent="Visual/Mesh" index="0"]
 material_override = ExtResource("3_material")
 
 [node name="GravityBody" type="Node" parent="." node_paths=PackedStringArray("body")]
@@ -42,7 +47,7 @@ body = NodePath("..")
 script = ExtResource("5_targetable")
 gravity_body = NodePath("../GravityBody")
 collider = NodePath("../Collider")
-glow_mesh = NodePath("../Mesh/Ball")
+glow_mesh = NodePath("../Visual/Mesh/Ball")
 glow_material = ExtResource("6_glow")
 
 [node name="OnScreen" type="VisibleOnScreenNotifier3D" parent="."]
@@ -54,4 +59,13 @@ catalog = ExtResource("10_reaction_catalog")
 body = NodePath("..")
 on_screen = NodePath("../OnScreen")
 
-[editable path="Mesh"]
+[node name="ReactionBody" type="Node" parent="." node_paths=PackedStringArray("layer", "body", "visual", "collider", "rng")]
+script = ExtResource("11_reaction_body")
+layer = NodePath("../ReactionLayer")
+body = NodePath("..")
+visual = NodePath("../Visual")
+collider = NodePath("../Collider")
+tuning = ExtResource("12_body_motion_tuning")
+rng = NodePath("../Rng")
+
+[editable path="Visual/Mesh"]

@@ -59,6 +59,9 @@ func test_every_shipped_tuning_stats_and_modifier_satisfies_invariants() -> void
 		elif res is HitFlashTuning:
 			_check_hit_flash_tuning(res as HitFlashTuning, path)
 			checked_count += 1
+		elif res is BodyMotionTuning:
+			_check_body_motion_tuning(res as BodyMotionTuning, path)
+			checked_count += 1
 		elif res is RepelCueTuning:
 			_check_repel_cue_tuning(res as RepelCueTuning, path)
 			checked_count += 1
@@ -317,6 +320,30 @@ func _check_chipped_rock_tuning(tuning: ChippedRockTuning, path: String) -> void
 func _check_absorb_pop_tuning(tuning: AbsorbPopTuning, path: String) -> void:
 	assert_float(tuning.swell).override_failure_message(path).is_greater(0.0)
 	assert_float(tuning.duration_s).override_failure_message(path).is_greater(0.0)
+
+
+# The springs pull back, the squash stays short of flattening the body, and every length
+# and rate is positive. Each value's own band is pinned in reaction_feel_invariants_test.gd.
+func _check_body_motion_tuning(tuning: BodyMotionTuning, path: String) -> void:
+	assert_float(tuning.spring_stiffness).override_failure_message(path).is_greater(0.0)
+	assert_float(tuning.spring_damping).override_failure_message(path).is_greater(0.0)
+	assert_float(tuning.largest_squash).override_failure_message(path).is_between(0.01, 0.9)
+	assert_float(tuning.largest_stretch_multiple).override_failure_message(path).is_greater(0.0)
+	for value: float in [
+		tuning.stunned_fade_in_s,
+		tuning.stunned_fade_out_s,
+		tuning.pulled_ease_in_s,
+		tuning.pulling_ease_in_s,
+		tuning.captured_ease_in_s,
+		tuning.released_relax_s,
+		tuning.attracting_tremble_ramp_s,
+		tuning.grow_rise_s,
+		tuning.pull_tremble_hz,
+		tuning.attracting_tremble_hz,
+		tuning.spin_release_s,
+		tuning.spin_ease_back_s,
+	]:
+		assert_float(value).override_failure_message(path).is_greater(0.0)
 
 
 func _check_hit_flash_tuning(tuning: HitFlashTuning, path: String) -> void:

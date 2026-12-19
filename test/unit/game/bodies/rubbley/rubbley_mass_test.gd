@@ -143,7 +143,7 @@ func test_debris_hitting_during_attract_on_self_is_absorbed() -> void:
 func test_absorbing_debris_pops_rubbleys_mesh() -> void:
 	_build_world()
 	var pop := _rubbley.get_node("AbsorbPop") as RubbleyAbsorbPop
-	var pivot := _rubbley.get_node("Pop") as Node3D
+	var pivot := _rubbley.get_node("Visual/Pop") as Node3D
 	await _start_of_tick()
 	_frame.aim = _rubbley.global_position
 	_frame.attract = MoveInputFrame.Attract.PRESSED
@@ -227,7 +227,7 @@ func _assert_size_matches_mass() -> void:
 	assert_float(sphere.radius).is_equal_approx(expected_m, RADIUS_EPSILON_M)
 	assert_float(_mass.radius_m()).is_equal_approx(expected_m, RADIUS_EPSILON_M)
 	# The shipped mesh is 0.75 × its import at the 1 m radius it was placed for.
-	var mesh := _rubbley.get_node("Pop/Mesh") as Node3D
+	var mesh := _rubbley.get_node("Visual/Pop/Mesh") as Node3D
 	assert_float(mesh.scale.x).is_equal_approx(0.75 * expected_m, RADIUS_EPSILON_M)
 
 
