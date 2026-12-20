@@ -129,3 +129,35 @@ func test_shipped_face_scales_sit_in_their_band() -> void:
 				.override_failure_message("%s face_scale %.2f is outside 0.95–1.35"
 		% [face.resource_path, face.face_scale]) \
 				.is_between(0.95, 1.35)
+
+
+## Every shipped Floating Face value sits in its band: the prototype's list (#220) where it
+## offered one, otherwise pinned to the value #62 or #220 chose.
+func test_shipped_face_values_sit_in_their_bands() -> void:
+	var tuning: FloatingFaceTuning = load("res://game/characters/faces/floating_face_tuning.tres")
+	# [export, least, most].
+	var bands: Array = [
+		["blink_mean_s", 1.5, 5.0],
+		# #220 chose it; pinned exactly.
+		["reaction_gaze_reach", 0.8, 0.8],
+		["look_around_speed", 0.2, 1.0],
+		["look_around_reach", 0.3, 0.8],
+		# Prototype constants.
+		["gaze_ease_per_s", 18.0, 18.0],
+		["unfocused_rate", 5.0, 5.0],
+		["unfocused_reach", 0.5, 0.5],
+		# #62 chose 0.25 over 0.4 and 0.7; the rest are its lane D constants.
+		["float_gap_r", 0.25, 0.25],
+		["clearance_r", 0.03, 0.03],
+		["hover_r", 0.06, 0.06],
+		["hover_hz", 0.6, 0.6],
+	]
+	for band: Array in bands:
+		var export_name: String = band[0]
+		var least: float = band[1]
+		var most: float = band[2]
+		var value: float = tuning.get(export_name)
+		assert_float(value) \
+				.override_failure_message("%s is %.3f, outside %.3f–%.3f"
+		% [export_name, value, least, most]) \
+				.is_between(least - 1e-6, most + 1e-6)

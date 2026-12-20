@@ -62,6 +62,9 @@ func test_every_shipped_tuning_stats_and_modifier_satisfies_invariants() -> void
 		elif res is BodyMotionTuning:
 			_check_body_motion_tuning(res as BodyMotionTuning, path)
 			checked_count += 1
+		elif res is FloatingFaceTuning:
+			_check_floating_face_tuning(res as FloatingFaceTuning, path)
+			checked_count += 1
 		elif res is RepelCueTuning:
 			_check_repel_cue_tuning(res as RepelCueTuning, path)
 			checked_count += 1
@@ -344,6 +347,27 @@ func _check_body_motion_tuning(tuning: BodyMotionTuning, path: String) -> void:
 		tuning.spin_ease_back_s,
 	]:
 		assert_float(value).override_failure_message(path).is_greater(0.0)
+
+
+# Every gaze reach stays inside the eye, every rate is positive, and the hover never dips
+# the face into the body. Each value's own band is pinned in reaction_feel_invariants_test.gd.
+func _check_floating_face_tuning(tuning: FloatingFaceTuning, path: String) -> void:
+	for reach: float in [
+		tuning.reaction_gaze_reach,
+		tuning.look_around_reach,
+		tuning.unfocused_reach,
+	]:
+		assert_float(reach).override_failure_message(path).is_between(0.0, 1.0)
+	for value: float in [
+		tuning.blink_mean_s,
+		tuning.look_around_speed,
+		tuning.gaze_ease_per_s,
+		tuning.unfocused_rate,
+		tuning.hover_hz,
+	]:
+		assert_float(value).override_failure_message(path).is_greater(0.0)
+	assert_float(tuning.hover_r).override_failure_message(path).is_less(tuning.float_gap_r)
+	assert_float(tuning.clearance_r).override_failure_message(path).is_greater_equal(0.0)
 
 
 func _check_hit_flash_tuning(tuning: HitFlashTuning, path: String) -> void:

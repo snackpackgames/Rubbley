@@ -1,0 +1,33 @@
+class_name FloatingFaceTuning
+extends Resource
+## How every Character's Floating Face moves (ADR 0017): blinking, gaze, the look-around,
+## and where the face floats off its body. Lengths in R are shares of the body's visual
+## radius. The shipped values are #62's lane D and #220's subtle lane. Read-only at runtime.
+
+@export_group("Blink")
+## The mean wait between blinks, in seconds. Each wait is half to one and a half times it.
+@export_range(0.1, 20.0, 0.01, "or_greater") var blink_mean_s := 2.5
+
+@export_group("Gaze")
+## How far the pupils look toward a Reaction's cause, from 0 (centred) to 1.
+@export_range(0.0, 1.0, 0.01) var reaction_gaze_reach := 0.8
+## How fast the look-around wanders, in radians of its phase per second.
+@export_range(0.0, 10.0, 0.01) var look_around_speed := 0.4
+## How far the look-around wanders, from 0 (centred) to 1.
+@export_range(0.0, 1.0, 0.01) var look_around_reach := 0.3
+## How fast gaze eases toward where it looks, per second.
+@export_range(0.0, 100.0, 0.1, "or_greater") var gaze_ease_per_s := 18.0
+## How fast an unfocused gaze circles, in radians per second.
+@export_range(0.0, 30.0, 0.1) var unfocused_rate := 5.0
+## How far an unfocused gaze circles, from 0 (centred) to 1.
+@export_range(0.0, 1.0, 0.01) var unfocused_reach := 0.5
+
+@export_group("Placement")
+## The gap between the body's surface and the face, in R.
+@export_range(0.0, 2.0, 0.001) var float_gap_r := 0.25
+## The extra lift toward the camera that keeps the face's edge clear of the body, in R.
+@export_range(0.0, 1.0, 0.001) var clearance_r := 0.03
+## How far the face hovers up and down, in R.
+@export_range(0.0, 1.0, 0.001) var hover_r := 0.06
+## How often the face hovers, in Hz.
+@export_range(0.0, 10.0, 0.01) var hover_hz := 0.6

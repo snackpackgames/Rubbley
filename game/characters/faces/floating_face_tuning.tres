@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="FloatingFaceTuning" format=3 uid="uid://b7f3kq2fface"]
+
+[ext_resource type="Script" path="res://game/characters/faces/floating_face_tuning.gd" id="1_tuning"]
+
+[resource]
+script = ExtResource("1_tuning")
+blink_mean_s = 2.5
+reaction_gaze_reach = 0.8
+look_around_speed = 0.4
+look_around_reach = 0.3
+gaze_ease_per_s = 18.0
+unfocused_rate = 5.0
+unfocused_reach = 0.5
+float_gap_r = 0.25
+clearance_r = 0.03
+hover_r = 0.06
+hover_hz = 0.6
