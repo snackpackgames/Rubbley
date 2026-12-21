@@ -3,6 +3,11 @@ extends Node
 ## Makes a [RigidBody3D] take part in gravity (ADR 0016). It joins the
 ## [code]gravity_bodies[/code] group, which the level's [GravitySystem] reads every tick.
 ## Mass is read from [member RigidBody3D.mass], never stored here.
+## It signals when a Repel reaches the body, Anchored or not, for its Reactions.
+
+## A Repel Pulse, Gravity Ripple or Targeted Repel from [param from] reached the body,
+## whether or not it moved it.
+signal repelled(from: Vector3)
 
 ## Whether the body pulls as well as being pulled (ADR 0006).
 enum Role {
@@ -46,3 +51,8 @@ func _ready() -> void:
 		# Held in place for good: a static freeze still collides but never moves.
 		body.freeze_mode = RigidBody3D.FREEZE_MODE_STATIC
 		body.freeze = true
+
+
+## Tells the body a Repel from [param from] reached it, and signals [signal repelled].
+func note_repelled(from: Vector3) -> void:
+	repelled.emit(from)
