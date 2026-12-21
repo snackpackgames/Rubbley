@@ -27,6 +27,7 @@
 [ext_resource type="Script" uid="uid://c2c4ye164segq" path="res://game/characters/body_motion/reaction_body.gd" id="25_reaction_body"]
 [ext_resource type="Resource" uid="uid://c4hbm7tq2rwye" path="res://game/characters/body_motion/body_motion_tuning.tres" id="26_body_motion_tuning"]
 [ext_resource type="PackedScene" uid="uid://c8fl0atfacen" path="res://game/characters/faces/floating_face.tscn" id="27_face"]
+[ext_resource type="Script" path="res://game/bodies/contact_reporter.gd" id="28_contacts"]
 
 [sub_resource type="SphereShape3D" id="SphereShape3D_collider"]
 resource_local_to_scene = true
@@ -126,6 +127,10 @@ collider = NodePath("../Collider")
 mesh = NodePath("../Visual/Pop/Mesh")
 moves = NodePath("../Moves")
 spin = NodePath("../Spin")
+
+[node name="Contacts" type="Node" parent="." node_paths=PackedStringArray("body")]
+script = ExtResource("28_contacts")
+body = NodePath("..")
 
 [node name="AbsorbPop" type="Node" parent="." node_paths=PackedStringArray("mass", "pivot")]
 script = ExtResource("14_pop")
