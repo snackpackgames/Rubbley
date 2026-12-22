@@ -144,6 +144,16 @@ func test_circles_the_nearest_primary() -> void:
 	assert_vector(_assist(bodies)[1]).is_equal_approx(Vector3.ZERO, Vector3.ONE * 1e-5)
 
 
+## The assist reports which primary it engaged for each body: a slow body inside the
+## Capture Radius reports its primary's index, a fast one and the primary itself −1.
+func test_reports_which_primary_engaged() -> void:
+	var assist := CaptureAssist.new(_tuning)
+	_assist_with(assist, _pair(Vector3(0, 0, -4)))
+	assert_array(Array(assist.engaged_primaries())).is_equal([-1, 0])
+	_assist_with(assist, _pair(Vector3(0, 0, -6.6)))
+	assert_array(Array(assist.engaged_primaries())).is_equal([-1, -1])
+
+
 # A 100 kg Celestial primary at rest at the origin with a 10 m Capture Radius, and a
 # capturable 2 kg body at BODY_AT with the given velocity.
 func _pair(velocity: Vector3) -> Bodies:
@@ -154,7 +164,11 @@ func _pair(velocity: Vector3) -> Bodies:
 
 
 func _assist(bodies: Bodies) -> PackedVector3Array:
-	return CaptureAssist.new(_tuning).forces(
+	return _assist_with(CaptureAssist.new(_tuning), bodies)
+
+
+func _assist_with(assist: CaptureAssist, bodies: Bodies) -> PackedVector3Array:
+	return assist.forces(
 		bodies.positions,
 		bodies.velocities,
 		bodies.masses,
