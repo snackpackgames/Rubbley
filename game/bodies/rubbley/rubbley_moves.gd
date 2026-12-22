@@ -13,7 +13,17 @@ extends Node
 ## fixed amount. A move Rubbley can't afford doesn't fire.
 ## It runs before the [GravitySystem] in the tick, so a multiplier applies at once.
 ## It signals each Repel, for its cue, and each move refused for want of Stamina, for
-## the HUD.
+## the HUD. For Reactions it also signals Attract on self or a body starting and ending,
+## and each Gravity Well placed, and tells each body a Repel reaches, and a Targeted
+## Attract's body, through their components.
+
+## An Attract on self, when [param target] is null, or a Targeted Attract on
+## [param target] started. Attract into empty space places a Gravity Well instead.
+signal attract_started(target: Targetable)
+## The Attract that [signal attract_started] signalled ended.
+signal attract_ended
+## A Gravity Well was placed at [param at].
+signal gravity_well_placed(at: Vector3)
 
 ## A Repel Pulse fired from [param at], reaching [param radius_m].
 signal repel_pulse_fired(at: Vector3, radius_m: float)
@@ -40,6 +50,8 @@ signal move_refused
 var injected_frame: MoveInputFrame
 
 var _attracting_self := false
+# The frame this tick's moves read, for the aim target. Null before the first tick.
+var _frame: MoveInputFrame
 # The glowing body a Targeted Attract has locked, until release.
 var _attract_target: Targetable
 # The one Gravity Well that may be active, until it ends or a new one replaces it.
@@ -67,6 +79,7 @@ func _physics_process(delta: float) -> void:
 	var frame := injected_frame
 	if frame == null:
 		frame = MoveInputService.instance.frame
+	_frame = frame
 	match frame.attract:
 		MoveInputFrame.Attract.PRESSED:
 			_end_attract()
@@ -105,6 +118,23 @@ func attract_target() -> Targetable:
 	return _attract_target if is_instance_valid(_attract_target) else null
 
 
+## The glowing body under this tick's aim, resolved as a Repel resolves it, or null when
+## the aim is on Rubbley or empty space, or before the first tick.
+func aim_target() -> Targetable:
+	if _frame == null:
+		return null
+	var targetables := Targetable.all_in(get_tree())
+	var target := _target_under(
+		_frame.aim,
+		_frame.aim_hit_radius_m,
+		_frame.aim_rubbley_hit_radius_m,
+		targetables,
+	)
+	if target.kind != AimTarget.Kind.CELESTIAL_BODY:
+		return null
+	return targetables[target.body_index]
+
+
 func _start_attract(
 	aim: Vector3,
 	hit_radius_m: float,
@@ -120,12 +150,15 @@ func _start_attract(
 			_attracting_self = true
 			gravity_body.gravega_multiplier = stats.attract_self_multiplier
 			gravity_body.passive_gravega_multiplier = stats.attract_self_passive_multiplier
+			attract_started.emit(null)
 		AimTarget.Kind.CELESTIAL_BODY:
 			_refuse_if_empty()
 			_attract_target = targetables[target.body_index]
 			gravity_body.pair_multipliers[_attract_target.gravity_body] = (
 				stats.attract_celestial_multiplier
 			)
+			_attract_target.note_attract_started(gravity_body.body)
+			attract_started.emit(_attract_target)
 		AimTarget.Kind.EMPTY_SPACE:
 			if not needs_body:
 				_try_place_gravity_well(aim)
@@ -178,6 +211,7 @@ func _repel(aim: Vector3, hit_radius_m: float, rubbley_hit_radius_m: float) -> v
 			if not body.freeze:
 				body.apply_central_impulse(impulse)
 			rubbley.apply_central_impulse(-impulse)
+			targetables[target.body_index].gravity_body.note_repelled(rubbley.global_position)
 			targeted_repel_fired.emit(targetables[target.body_index])
 		AimTarget.Kind.EMPTY_SPACE:
 			_push_away(aim, stats.gravity_ripple_speed_m_per_s, stats.gravity_ripple_radius_m, null)
@@ -228,7 +262,8 @@ func _target_under(
 
 
 # Gives every gravity body in range of [param centre], except [param spared], a radial
-# speed change, shrunk for bodies past the reference mass. Frozen bodies don't move.
+# speed change, shrunk for bodies past the reference mass. Frozen bodies don't move, but
+# every body in range, frozen or not, is told the Repel reached it.
 func _push_away(
 	centre: Vector3,
 	speed_m_per_s: float,
@@ -236,9 +271,16 @@ func _push_away(
 	spared: RigidBody3D,
 ) -> void:
 	var stats := live_stats.effective
+	var flat_centre := Vector2(centre.x, centre.z)
 	for node in get_tree().get_nodes_in_group(GravityBody.GROUP):
-		var body := (node as GravityBody).body
-		if body == null or body == spared or body.freeze:
+		var gravity := node as GravityBody
+		var body := gravity.body
+		if body == null or body == spared:
+			continue
+		var at := body.global_position
+		if flat_centre.distance_to(Vector2(at.x, at.z)) < radius_m:
+			gravity.note_repelled(centre)
+		if body.freeze:
 			continue
 		var change := RepelImpulse.radial_velocity_change(
 			centre,
@@ -269,18 +311,22 @@ func _stun_around(centre: Vector3) -> void:
 
 
 func _end_attract() -> void:
+	var was_attracting := _attracting_self or _attract_target != null
 	if _attracting_self:
 		gravity_body.gravega_multiplier = 1.0
 		gravity_body.passive_gravega_multiplier = 1.0
 		_attracting_self = false
 	if is_instance_valid(_attract_target):
 		gravity_body.pair_multipliers.erase(_attract_target.gravity_body)
+		_attract_target.note_attract_ended()
 	elif _attract_target != null:
 		# The target was freed mid-Attract, so its pair can only be found as a freed key.
 		for other: Variant in gravity_body.pair_multipliers.keys():
 			if not is_instance_valid(other):
 				gravity_body.pair_multipliers.erase(other)
 	_attract_target = null
+	if was_attracting:
+		attract_ended.emit()
 
 
 # Places a Gravity Well at [param aim] if Rubbley can afford it, else refuses.
@@ -306,3 +352,4 @@ func _place_gravity_well(aim: Vector3) -> void:
 	# where it was placed while Rubbley moves on.
 	add_child(well)
 	_gravity_well = well
+	gravity_well_placed.emit(well.global_position)

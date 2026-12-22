@@ -11,8 +11,8 @@ extends Node
 ## self starts is absorbed too. It sits after [RubbleyMoves] in the tick, so it sees this
 ## tick's Attract.
 
-## Rubbley absorbed a piece of debris of [param mass_kg].
-signal absorbed(mass_kg: float)
+## Rubbley absorbed a piece of debris of [param mass_kg], which was at [param at].
+signal absorbed(mass_kg: float, at: Vector3)
 ## A hit hurt Rubbley, taking [param lost_kg] of his Mass: 0 for a hit at his least Mass,
 ## which can take no more.
 signal hurt(lost_kg: float)
@@ -106,7 +106,7 @@ func _absorb_if_debris(other: Node) -> bool:
 		return false
 	_set_mass(body.mass + piece.mass)
 	piece.queue_free()
-	absorbed.emit(piece.mass)
+	absorbed.emit(piece.mass, piece.global_position)
 	return true
 
 

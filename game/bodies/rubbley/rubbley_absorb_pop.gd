@@ -27,5 +27,5 @@ func _process(delta: float) -> void:
 	pivot.scale = Vector3.ONE * _pop.scale()
 
 
-func _on_absorbed(_mass_kg: float) -> void:
+func _on_absorbed(_mass_kg: float, _at: Vector3) -> void:
 	_pop.start()

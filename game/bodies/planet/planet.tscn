@@ -13,12 +13,15 @@
 [ext_resource type="Script" uid="uid://c2c4ye164segq" path="res://game/characters/body_motion/reaction_body.gd" id="11_reaction_body"]
 [ext_resource type="Resource" uid="uid://c4hbm7tq2rwye" path="res://game/characters/body_motion/body_motion_tuning.tres" id="12_body_motion_tuning"]
 [ext_resource type="PackedScene" uid="uid://c8fl0atfacen" path="res://game/characters/faces/floating_face.tscn" id="13_face"]
+[ext_resource type="Script" path="res://game/bodies/contact_reporter.gd" id="14_contacts"]
 
 [sub_resource type="SphereShape3D" id="collider"]
 radius = 8.0
 
 [node name="Planet" type="RigidBody3D" node_paths=PackedStringArray("spin_visual", "rng")]
 mass = 250.0
+contact_monitor = true
+max_contacts_reported = 8
 script = ExtResource("1_body")
 tuning = ExtResource("2_tuning")
 spin_visual = NodePath("Visual/Mesh")
@@ -50,6 +53,10 @@ gravity_body = NodePath("../GravityBody")
 collider = NodePath("../Collider")
 glow_mesh = NodePath("../Visual/Mesh/Ball")
 glow_material = ExtResource("6_glow")
+
+[node name="Contacts" type="Node" parent="." node_paths=PackedStringArray("body")]
+script = ExtResource("14_contacts")
+body = NodePath("..")
 
 [node name="OnScreen" type="VisibleOnScreenNotifier3D" parent="."]
 aabb = AABB(-20, -20, -20, 40, 40, 40)

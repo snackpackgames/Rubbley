@@ -5,7 +5,13 @@ extends Node
 ## lockout, and [SpinShield], which owns the bounce: each tick the shield is up, every
 ## free body inside it that is closing on Rubbley bounces, the lighter of the two off the
 ## heavier. [RubbleyMoves] fires it, and it sits after them in the tick, so a Spin
-## deflects on the tick it fires.
+## deflects on the tick it fires. It signals each Spin and each Deflect, for Reactions.
+
+## The shield went up.
+signal fired
+## The shield bounced [param other], or bounced Rubbley off it: once per closing body
+## per tick.
+signal deflected(other: RigidBody3D)
 
 # The most bodies one shield query returns, an engine query limit rather than a feel
 # value: far more than can crowd inside a shield a metre or two across.
@@ -42,9 +48,11 @@ func _physics_process(delta: float) -> void:
 
 ## Raises the shield and returns true, or returns false when it is already up or locked out.
 func fire() -> bool:
-	var fired := _timer.fire()
+	var did_fire := _timer.fire()
 	_show_shield()
-	return fired
+	if did_fire:
+		fired.emit()
+	return did_fire
 
 
 ## Whether the shield is up.
@@ -81,14 +89,18 @@ func _deflect() -> void:
 		if other == null or other.freeze or bounced.has(other):
 			continue
 		bounced[other] = true
+		var bounced_now := false
 		if other.mass <= body.mass:
-			_bounce(other, body)
+			bounced_now = _bounce(other, body)
 		else:
-			_bounce(body, other)
+			bounced_now = _bounce(body, other)
+		if bounced_now:
+			deflected.emit(other)
 
 
-# Bounces [param lighter] off [param heavier], which takes none of it.
-func _bounce(lighter: RigidBody3D, heavier: RigidBody3D) -> void:
+# Bounces [param lighter] off [param heavier], which takes none of it. Returns whether
+# they were closing, so it bounced.
+func _bounce(lighter: RigidBody3D, heavier: RigidBody3D) -> bool:
 	var change := SpinShield.bounce_change(
 		heavier.global_position,
 		heavier.linear_velocity,
@@ -96,7 +108,10 @@ func _bounce(lighter: RigidBody3D, heavier: RigidBody3D) -> void:
 		lighter.linear_velocity,
 		tuning.restitution,
 	)
+	if change == Vector3.ZERO:
+		return false
 	lighter.apply_central_impulse(change * lighter.mass)
+	return true
 
 
 func _show_shield() -> void:

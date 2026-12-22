@@ -2,7 +2,13 @@ class_name Targetable
 extends Node
 ## Makes a Celestial Body a target for Rubbley's moves (ADRs 0012, 0016). It glows, so
 ## players know they can target it, and joins the [code]targetable_bodies[/code] group,
-## which the targetable-bodies query reads.
+## which the targetable-bodies query reads. It signals when a Targeted Attract holds it
+## and lets it go, for its Reactions.
+
+## A Targeted Attract from [param by] started holding the body.
+signal attract_held(by: Node3D)
+## The Targeted Attract holding the body ended.
+signal attract_released
 
 ## The group every [Targetable] joins.
 const GROUP := &"targetable_bodies"
@@ -53,3 +59,15 @@ func body_position() -> Vector3:
 func radius_m() -> float:
 	var sphere := collider.shape as SphereShape3D
 	return sphere.radius
+
+
+## Tells the body a Targeted Attract from [param by] holds it, and signals
+## [signal attract_held].
+func note_attract_started(by: Node3D) -> void:
+	attract_held.emit(by)
+
+
+## Tells the body the Targeted Attract holding it ended, and signals
+## [signal attract_released].
+func note_attract_ended() -> void:
+	attract_released.emit()

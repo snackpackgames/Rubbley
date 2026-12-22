@@ -26,3 +26,25 @@ func test_a_targetable_body_glows() -> void:
 	add_child(planet)
 	var mesh := planet.get_node("Visual/Mesh/Ball") as MeshInstance3D
 	assert_object(mesh.material_overlay).is_not_null()
+
+
+## A Targetable body signals a Targeted Attract holding it, and letting it go.
+func test_notes_signal_a_targeted_attract() -> void:
+	var planet: PlayPlaneBody = auto_free(PLANET_SCENE.instantiate())
+	add_child(planet)
+	var targetable := planet.get_node("Targetable") as Targetable
+	var by: Node3D = auto_free(Node3D.new())
+	var held: Array[Node3D] = []
+	var released: Array[int] = [0]
+	targetable.attract_held.connect(
+		func(holder: Node3D) -> void:
+			held.append(holder),
+	)
+	targetable.attract_released.connect(
+		func() -> void:
+			released[0] += 1,
+	)
+	targetable.note_attract_started(by)
+	targetable.note_attract_ended()
+	assert_array(held).contains_exactly([by])
+	assert_int(released[0]).is_equal(1)
