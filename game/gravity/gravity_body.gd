@@ -3,11 +3,18 @@ extends Node
 ## Makes a [RigidBody3D] take part in gravity (ADR 0016). It joins the
 ## [code]gravity_bodies[/code] group, which the level's [GravitySystem] reads every tick.
 ## Mass is read from [member RigidBody3D.mass], never stored here.
-## It signals when a Repel reaches the body, Anchored or not, for its Reactions.
+## It signals when a Repel reaches the body, Anchored or not, and when a Capture
+## begins, ends or completes an Orbit (ADR 0018), for its Reactions.
 
 ## A Repel Pulse, Gravity Ripple or Targeted Repel from [param from] reached the body,
 ## whether or not it moved it.
 signal repelled(from: Vector3)
+## The capture assist took hold of this body round [param primary].
+signal captured(primary: GravityBody)
+## This body left the Orbit bound round [param primary], ending its Capture.
+signal released(primary: GravityBody)
+## [param other], captured by this body, completed its first Orbit of that Capture.
+signal orbited_by(other: GravityBody)
 
 ## Whether the body pulls as well as being pulled (ADR 0006).
 enum Role {
@@ -56,3 +63,21 @@ func _ready() -> void:
 ## Tells the body a Repel from [param from] reached it, and signals [signal repelled].
 func note_repelled(from: Vector3) -> void:
 	repelled.emit(from)
+
+
+## Tells the body the capture assist took hold of it round [param primary], and
+## signals [signal captured].
+func note_captured(primary: GravityBody) -> void:
+	captured.emit(primary)
+
+
+## Tells the body it left the Orbit bound round [param primary], and signals
+## [signal released].
+func note_released(primary: GravityBody) -> void:
+	released.emit(primary)
+
+
+## Tells the body [param other] completed an Orbit round it, and signals
+## [signal orbited_by].
+func note_orbited_by(other: GravityBody) -> void:
+	orbited_by.emit(other)

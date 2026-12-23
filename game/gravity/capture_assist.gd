@@ -6,6 +6,7 @@ extends RefCounted
 ## force, so the body stays dynamic and Repel or a collision can still knock it out.
 
 var _tuning: GravityTuning
+var _engaged := PackedInt32Array()
 
 
 func _init(tuning: GravityTuning) -> void:
@@ -33,6 +34,8 @@ func forces(
 	var count := positions.size()
 	var result := PackedVector3Array()
 	result.resize(count)
+	_engaged.resize(count)
+	_engaged.fill(-1)
 	for i in count:
 		if not capturable[i] or roles[i] == GravityBody.Role.ANCHORED:
 			continue
@@ -50,6 +53,7 @@ func forces(
 		var relative := _on_plane(velocities[i] - velocities[primary])
 		if relative.length() > circular_speed * _tuning.capture_speed_multiple:
 			continue
+		_engaged[i] = primary
 		var outward := offset / distance
 		# Keep the way the body already goes round; one falling straight in goes anticlockwise.
 		var way_round := -1.0 if outward.cross(relative).y < 0.0 else 1.0
@@ -61,6 +65,12 @@ func forces(
 			* masses[i]
 		)
 	return result
+
+
+## For each body in the last [method forces] call, the index of the primary whose
+## assist force it got, or -1 when the assist left it alone.
+func engaged_primaries() -> PackedInt32Array:
+	return _engaged
 
 
 # The nearest heavier body that pulls, with body i inside its Capture Radius, or -1.

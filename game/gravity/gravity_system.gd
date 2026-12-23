@@ -4,7 +4,8 @@ extends Node
 ## [code]gravity_bodies[/code] group in tree order, adds up its force contributors
 ## (the pairwise [GravitySolver], then [CaptureAssist], then [Drift]) and applies the
 ## sum to each body once. Anchored Bodies pull through their [AnchoredPull] instead,
-## which it sets every tick.
+## which it sets every tick. It follows each capturable body's Capture with a
+## [CaptureTracker] and tells the bodies when one is Captured, Released or Orbited.
 
 ## Runs after gameplay's physics tick, so this tick's Gravega multipliers apply this tick.
 const PHYSICS_PRIORITY := 100
@@ -19,6 +20,7 @@ const PHYSICS_PRIORITY := 100
 var _solver: GravitySolver
 var _capture_assist: CaptureAssist
 var _drift: Drift
+var _capture_trackers: Dictionary[GravityBody, CaptureTracker] = { }
 
 
 func _ready() -> void:
@@ -110,6 +112,50 @@ func _physics_process(delta: float) -> void:
 		var force := totals[i] + capture[i] + drift[i]
 		if force != Vector3.ZERO:
 			gravity_bodies[i].body.apply_central_force(force)
+	_track_captures(gravity_bodies, positions, roles, capture_radii, capturable)
+
+
+# Feeds each capturable body's CaptureTracker this tick's engagement and offset, and
+# tells the bodies what happened. Trackers of bodies that left the group are dropped.
+func _track_captures(
+	gravity_bodies: Array[GravityBody],
+	positions: PackedVector3Array,
+	roles: PackedInt32Array,
+	capture_radii: PackedFloat64Array,
+	capturable: Array[bool],
+) -> void:
+	var engaged := _capture_assist.engaged_primaries()
+	var trackers: Dictionary[GravityBody, CaptureTracker] = { }
+	for i in gravity_bodies.size():
+		if not capturable[i] or roles[i] == GravityBody.Role.ANCHORED:
+			continue
+		var gravity_body := gravity_bodies[i]
+		var tracker: CaptureTracker = _capture_trackers.get(gravity_body)
+		var current: Variant = tracker.current_primary() if tracker != null else null
+		var current_index := gravity_bodies.find(current) if is_instance_valid(current) else -1
+		# A body whose primary is gone starts afresh, with nothing to release.
+		if tracker == null or (current != null and current_index < 0):
+			tracker = CaptureTracker.new(tuning)
+			current_index = -1
+		trackers[gravity_body] = tracker
+		var engaged_body: GravityBody = gravity_bodies[engaged[i]] if engaged[i] >= 0 else null
+		var primary_index := current_index if current_index >= 0 else engaged[i]
+		if primary_index < 0:
+			continue
+		var primary := gravity_bodies[primary_index]
+		var event := tracker.track(
+			engaged_body,
+			capture_radii[primary_index],
+			positions[i] - positions[primary_index],
+		)
+		match event:
+			CaptureTracker.Event.CAPTURED:
+				gravity_body.note_captured(primary)
+			CaptureTracker.Event.RELEASED:
+				gravity_body.note_released(primary)
+			CaptureTracker.Event.ORBITED:
+				primary.note_orbited_by(gravity_body)
+	_capture_trackers = trackers
 
 
 # Every body's pair multipliers, keyed by the pair's indices in [param gravity_bodies],
