@@ -4,7 +4,11 @@ extends RefCounted
 ## Body Animation, #59, #220). One damped spring squashes or stretches along an axis with
 ## volume kept, a second swells uniformly, and both share the same stiffness and damping.
 ## Every active Reaction's effect adds up. It is visual only: a node writes the result to
-## the Character's Visual pivot, never to its body or collider.
+## the Character's Visual pivot, never to its body or collider. Spin also turns the
+## Visual's orientation away from the body's tumble and back (#60).
+
+# Spin's windup frames are counted at 60 fps (#60).
+const SPIN_FRAME_S := 1.0 / 60.0
 
 ## The camera's +Z axis in world space, which Stunned sways around. The node sets it each
 ## frame.
@@ -30,6 +34,14 @@ var _tremble := Vector3.ZERO
 var _tremble_target := Vector3.ZERO
 var _tremble_left_s := 0.0
 
+# The Spin: its axis, its elapsed time or negative when it isn't active, its angle, the
+# body's orientation when it started, and whether that is still to be read.
+var _spin_axis := Vector3.UP
+var _spin_t := -1.0
+var _spin_angle := 0.0
+var _spin_origin := Basis.IDENTITY
+var _spin_origin_pending := false
+
 var _deform := Basis.IDENTITY
 var _offset := Vector3.ZERO
 var _swell := 1.0
@@ -50,6 +62,8 @@ func _init(tuning: BodyMotionTuning, rng: RandomNumberGenerator, phase: float) -
 ## when it has none. A Reaction with no axis never stretches or squashes.
 func start(active: ActiveReaction, axis: Vector3) -> void:
 	_start_axes[active] = axis
+	if active.id == Reaction.Id.SPIN:
+		_start_spin()
 	if axis.is_zero_approx():
 		return
 	_axis = axis
@@ -80,6 +94,7 @@ func step(
 	var sway := 0.0
 	var drift := Vector3.ZERO
 	var newest_order := -1
+	var spin_t := -1.0
 	for entry in active:
 		var t := entry.elapsed_s
 		var axis: Vector3 = axes.get(entry.id, _start_axes.get(entry, Vector3.ZERO))
@@ -139,10 +154,16 @@ func step(
 					u_target += _tuning.cast_pop
 			Reaction.Id.GROW:
 				u_target += _tuning.grow_swell * smoothstep(0.0, _tuning.grow_rise_s, t)
+			Reaction.Id.SPIN:
+				spin_t = t
+				if t >= _spin_brake_end_s() and t < _spin_twist_end_s():
+					_s_target -= _tuning.spin_twist_squash
 		if amp > 0.0 and amp > tremble_r:
 			tremble_hz = amp_hz
 		tremble_r += amp
 
+	_spin_t = spin_t
+	_spin_angle = _spin_angle_at(spin_t) if spin_t >= 0.0 else 0.0
 	_step_springs(delta_s, u_target)
 	var wobble := _step_wobble(delta_s)
 	_step_tremble(delta_s, tremble_r, tremble_hz)
@@ -176,6 +197,44 @@ func swell() -> float:
 ## The squash spring's current value: above 0 stretches, below 0 squashes. For tests.
 func squash() -> float:
 	return _s
+
+
+## Spin's current twist-plus-release angle about [method spin_axis], in radians: negative
+## while it winds up, whole turns once it is released, and 0 when Spin isn't active.
+func spin_angle() -> float:
+	return _spin_angle
+
+
+## The unit axis the latest Spin turns about, picked uniformly on the sphere when it started.
+func spin_axis() -> Vector3:
+	return _spin_axis
+
+
+## How many whole turns Spin's release makes.
+func spin_turns() -> float:
+	return _tuning.spin_turns
+
+
+## The world orientation the mesh shows, given the body's own [param body_basis], a pure
+## rotation. While Spin winds up and releases it is the spin about [method spin_axis] from
+## the body's orientation when Spin started, so the mesh stops following the tumble. Then
+## it eases back to [param body_basis] over the ease-back time. Otherwise it is
+## [param body_basis]. The first call after Spin starts records where it started from.
+func orientation(body_basis: Basis) -> Basis:
+	if _spin_t < 0.0:
+		return body_basis
+	if _spin_origin_pending:
+		_spin_origin = body_basis.orthonormalized()
+		_spin_origin_pending = false
+	var spun := Basis(_spin_axis, _spin_angle) * _spin_origin
+	var release_end_s := _spin_hold_end_s() + _tuning.spin_release_s
+	if _spin_t < release_end_s:
+		return spun
+	var weight := (_spin_t - release_end_s) / _tuning.spin_ease_back_s
+	if weight >= 1.0:
+		return body_basis
+	var from := spun.get_rotation_quaternion()
+	return Basis(from.slerp(body_basis.get_rotation_quaternion(), weight))
 
 
 ## What the squash spring was pulled toward on the last step. For tests.
@@ -234,6 +293,45 @@ func _stretch(along: float) -> Basis:
 	var turn := Basis(x, z.cross(x), z)
 	var across := 1.0 / sqrt(st)
 	return turn * Basis.from_scale(Vector3(across, across, st)) * turn.transposed()
+
+
+# Picks a new axis uniformly on the sphere and waits to read the body's orientation.
+func _start_spin() -> void:
+	var z := _rng.randf_range(-1.0, 1.0)
+	var around := _rng.randf_range(0.0, TAU)
+	var across := sqrt(1.0 - z * z)
+	_spin_axis = Vector3(across * cos(around), across * sin(around), z).normalized()
+	_spin_origin_pending = true
+
+
+# From #60 and the prototype's _step_spin: brake, twist against the spin, hold, then
+# release whole turns on an ease-out cubic.
+func _spin_angle_at(t: float) -> float:
+	var twist := deg_to_rad(_tuning.spin_twist_deg)
+	if t < _spin_brake_end_s():
+		return 0.0
+	if t < _spin_twist_end_s():
+		var twist_s := _tuning.spin_twist_frames * SPIN_FRAME_S
+		return -twist * (t - _spin_brake_end_s()) / twist_s
+	if t < _spin_hold_end_s():
+		return -twist
+	var k := clampf((t - _spin_hold_end_s()) / _tuning.spin_release_s, 0.0, 1.0)
+	return -twist + (_tuning.spin_turns * TAU + twist) * (1.0 - pow(1.0 - k, 3.0))
+
+
+func _spin_brake_end_s() -> float:
+	return _tuning.spin_brake_frames * SPIN_FRAME_S
+
+
+func _spin_twist_end_s() -> float:
+	return (_tuning.spin_brake_frames + _tuning.spin_twist_frames) * SPIN_FRAME_S
+
+
+func _spin_hold_end_s() -> float:
+	return (
+		(_tuning.spin_brake_frames + _tuning.spin_twist_frames + _tuning.spin_hold_frames)
+		* SPIN_FRAME_S
+	)
 
 
 func _forget_ended(active: Array[ActiveReaction]) -> void:

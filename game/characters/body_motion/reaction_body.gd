@@ -3,7 +3,8 @@ extends Node
 ## Drives a Character's Visual pivot from its Reaction layer (GDD Body Animation, ADR 0022):
 ## a thin node over [BodyMotion] that works out each Reaction's axis and writes the
 ## deformation to [member visual] every rendered frame, in world space, after the body's own
-## rotation. It is visual only: it never writes the body or its collider (ADR 0003).
+## rotation, or after the orientation Spin turns it to. It is visual only: it never writes
+## the body or its collider (ADR 0003).
 
 ## The Character's Reaction layer, whose active Reactions drive the motion.
 @export var layer: ReactionLayer
@@ -65,7 +66,7 @@ func advance(delta_s: float) -> void:
 	_motion.step(delta_s, _time_s, active, axes)
 	var pose := body.get_global_transform_interpolated().basis.orthonormalized()
 	var unturn := pose.inverse()
-	visual.basis = unturn * _motion.deform() * pose
+	visual.basis = unturn * _motion.deform() * _motion.orientation(pose)
 	visual.position = unturn * (_motion.offset() * _radius_m())
 
 
