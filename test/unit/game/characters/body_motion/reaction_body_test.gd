@@ -54,6 +54,20 @@ func test_off_screen_leaves_the_pivot_alone() -> void:
 	assert_bool(_visual.transform.is_equal_approx(resting)).is_true()
 
 
+## Spin turns only the mesh: Rubbley's angular velocity and basis come out exactly as they
+## do when nothing plays, while the pivot shows the spin.
+func test_spin_never_touches_the_body() -> void:
+	var still := await _tumble_for(0.4, false)
+	var spun := await _tumble_for(0.4, true)
+	var still_velocity: Vector3 = still[0]
+	var spun_velocity: Vector3 = spun[0]
+	var still_basis: Basis = still[1]
+	var spun_basis: Basis = spun[1]
+	assert_vector(spun_velocity).is_equal_approx(still_velocity, Vector3.ONE * 1e-5)
+	assert_bool(spun_basis.is_equal_approx(still_basis)).is_true()
+	assert_bool(_visual.transform.basis.is_equal_approx(Basis.IDENTITY)).is_false()
+
+
 # Rubbley alone at the origin with gravity. On screen drops the layer's notifier, which
 # counts as on screen; off screen gives it one that is never in view.
 func _build_world(on_screen: bool) -> void:
@@ -72,3 +86,19 @@ func _build_world(on_screen: bool) -> void:
 # How far the deformed unit sphere reaches along world [param direction].
 func _extent(direction: Vector3) -> float:
 	return (_visual.global_basis.transposed() * direction).length()
+
+
+# Sets Rubbley tumbling, plays Spin when [param spin], and steps [param seconds]. Returns
+# his angular velocity and basis. The run without Spin leaves the tree afterwards.
+func _tumble_for(seconds: float, spin: bool) -> Array:
+	_build_world(true)
+	_rubbley.angular_velocity = Vector3(0.3, 1.2, -0.4)
+	await get_tree().physics_frame
+	if spin:
+		_layer.play(Reaction.Id.SPIN)
+	await step_seconds(seconds)
+	var result := [_rubbley.angular_velocity, _rubbley.global_basis]
+	if not spin:
+		# Take this world out of the tree so the next Rubbley tumbles alone.
+		remove_child(_rubbley.get_parent())
+	return result
