@@ -8,6 +8,9 @@ extends MeshInstance3D
 
 # Every atlas cell is this many pixels across (ADR 0023).
 const _CELL_PX := 256.0
+# The shader's dissolve_mode for each way a face goes.
+const _SHADER_BURN := 1.0
+const _SHADER_POP := 2.0
 
 # The shared material for each Face Style, so faces of one style batch together.
 static var _materials: Dictionary[FaceStyle, ShaderMaterial] = { }
@@ -30,6 +33,14 @@ var _time_s := 0.0
 var _hover_phase := 0.0
 var _gaze_kind := ReactionCause.Kind.NONE
 var _anchor_normal := Vector3.BACK
+
+# The dissolve: how it goes, its length and growth, how far in it is, and where it froze.
+var _dissolving := false
+var _dissolve_mode := BreakApartTuning.FaceDissolve.BURN
+var _dissolve_s := 0.0
+var _dissolve_grow := 1.0
+var _dissolve_t := 0.0
+var _dissolve_from := Transform3D.IDENTITY
 
 
 ## The material every face of [param style] shares, built on first use.
@@ -75,6 +86,9 @@ func _process(delta: float) -> void:
 ## Character is off screen or no camera is current. [method Node._process] calls it every
 ## frame.
 func advance(delta_s: float) -> void:
+	if _dissolving:
+		_step_dissolve(delta_s)
+		return
 	_time_s += delta_s
 	if not layer.is_on_screen():
 		return
@@ -101,11 +115,28 @@ func advance(delta_s: float) -> void:
 		anchor + n * lift + to_cam * clearance,
 	)
 	var look := _look(centre, cam)
-	_state.step(delta_s, layer.expression(), _gaze_kind, look)
+	var breaking_apart := layer.winner().id == Reaction.Id.BREAK_APART
+	_state.step(delta_s, layer.expression(), _gaze_kind, look, breaking_apart)
 	set_instance_shader_parameter(&"frames", _state.frames())
 	set_instance_shader_parameter(&"gaze", _state.gaze())
 	set_instance_shader_parameter(&"tint", character_face.tint)
 	set_instance_shader_parameter(&"depth_pull", radius_m)
+
+
+## Freezes the face where it is and takes it away over [param duration_s] seconds: burning
+## it, or fading it while it grows to [param grow] times its size, as [param mode] says.
+## Then it hides. From here on it reads nothing from its body or Reactions, which may
+## already be freed. Does nothing when it is already dissolving.
+func dissolve(mode: BreakApartTuning.FaceDissolve, duration_s: float, grow: float) -> void:
+	if _dissolving:
+		return
+	_dissolving = true
+	_dissolve_mode = mode
+	_dissolve_s = duration_s
+	_dissolve_grow = grow
+	_dissolve_from = global_transform
+	var burns := mode == BreakApartTuning.FaceDissolve.BURN
+	set_instance_shader_parameter(&"dissolve_mode", _SHADER_BURN if burns else _SHADER_POP)
 
 
 ## The camera-facing normal the face hangs on, as of the last frame it moved.
@@ -134,6 +165,24 @@ func _on_seeded(source: RandomNumberGenerator) -> void:
 func _reseed(source: RandomNumberGenerator) -> void:
 	_hover_phase = source.randf() * TAU
 	_state = FaceState.new(character_face.style, tuning, source)
+	var play_plane_body := body as PlayPlaneBody
+	if play_plane_body != null and play_plane_body.tuning != null:
+		_state.set_break_apart(play_plane_body.tuning.break_apart)
+
+
+func _step_dissolve(delta_s: float) -> void:
+	_dissolve_t += delta_s
+	var progress := clampf(_dissolve_t / _dissolve_s, 0.0, 1.0) if _dissolve_s > 0.0 else 1.0
+	set_instance_shader_parameter(&"dissolve", progress)
+	if _dissolve_mode == BreakApartTuning.FaceDissolve.POP:
+		# The growth eases out, as in the prototype.
+		var grown := lerpf(1.0, _dissolve_grow, 1.0 - pow(1.0 - progress, 3.0))
+		global_transform = Transform3D(
+			_dissolve_from.basis * Basis.from_scale(Vector3.ONE * grown),
+			_dissolve_from.origin,
+		)
+	if progress >= 1.0:
+		visible = false
 
 
 # The winner's cause on the camera's x and y axes, from [param centre], and sets the gaze

@@ -84,7 +84,9 @@ func _on_seeded(source: RandomNumberGenerator) -> void:
 
 
 func _new_motion(source: RandomNumberGenerator) -> BodyMotion:
-	return BodyMotion.new(tuning, source, source.randf() * TAU)
+	var motion_with_look := BodyMotion.new(tuning, source, source.randf() * TAU)
+	motion_with_look.set_break_apart(_break_apart())
+	return motion_with_look
 
 
 # How the body's type breaks apart, or null when it doesn't.
