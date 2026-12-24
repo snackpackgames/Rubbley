@@ -130,8 +130,8 @@ func advance(delta_s: float) -> void:
 
 ## Freezes the face where it is and takes it away over [param duration_s] seconds: burning
 ## it, or fading it while it grows to [param grow] times its size, as [param mode] says.
-## Then it hides. From here on it reads nothing from its body or Reactions, which may
-## already be freed. Does nothing when it is already dissolving.
+## Then it hides and frees itself. From here on it reads nothing from its body or
+## Reactions, which may already be freed. Does nothing when it is already dissolving.
 func dissolve(mode: BreakApartTuning.FaceDissolve, duration_s: float, grow: float) -> void:
 	if _dissolving:
 		return
@@ -202,6 +202,7 @@ func _step_dissolve(delta_s: float) -> void:
 		)
 	if progress >= 1.0:
 		visible = false
+		queue_free()
 
 
 # The winner's cause on the camera's x and y axes, from [param centre], and sets the gaze
