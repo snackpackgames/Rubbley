@@ -151,6 +151,16 @@ func test_shipped_face_values_sit_in_their_bands() -> void:
 		["clearance_r", 0.03, 0.03],
 		["hover_r", 0.06, 0.06],
 		["hover_hz", 0.6, 0.6],
+		# Lane D's drift, bobble and Spin roll (#62).
+		["drift_max_deg", 10.0, 10.0],
+		["drift_half_life_s", 0.08, 0.08],
+		["drift_look_m", 4.0, 4.0],
+		["drift_speed_m_per_s", 3.0, 3.0],
+		["bobble_gain", 0.1, 0.1],
+		["bobble_max_rad", 0.5, 0.5],
+		["bobble_stiffness", 160.0, 160.0],
+		["bobble_damping", 10.0, 10.0],
+		["spin_roll_min_along_view", 0.25, 0.25],
 	]
 	for band: Array in bands:
 		var export_name: String = band[0]
