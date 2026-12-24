@@ -7,6 +7,9 @@ const RUBBLEY_SCENE := preload("res://game/bodies/rubbley/rubbley.tscn")
 const PLANET_SCENE := preload("res://game/bodies/planet/planet.tscn")
 const ANCHORED_PLANET_SCENE := preload("res://game/bodies/planet/anchored_planet.tscn")
 const WIRING_TUNING := preload("res://game/characters/reactions/reaction_wiring_tuning.tres")
+const BODY_MOTION_TUNING := preload("res://game/characters/body_motion/body_motion_tuning.tres")
+# Grow's spring may overshoot its swell by this share of it (#223).
+const GROW_OVERSHOOT := 0.3
 
 var _world: Node3D
 var _rubbley: PlayPlaneBody
@@ -198,6 +201,54 @@ func test_freed_cause_does_not_error() -> void:
 	await get_tree().process_frame
 	assert_bool(_has_active(Reaction.Id.HIT)).is_false()
 	assert_int(_layer.winner().id).is_equal(Reaction.Id.IDLE)
+
+
+## Grow is the only writer to Rubbley's Visual pivot: the absorb pop is gone and the mesh
+## sits straight under Visual (#223).
+func test_rubbley_has_one_visual_writer() -> void:
+	var rubbley: Node3D = auto_free(RUBBLEY_SCENE.instantiate())
+	for child in rubbley.find_children("*", "", true, false):
+		assert_str(String(child.name)).override_failure_message("%s is a pop" % child.name) \
+				.not_contains("Pop")
+	var mesh := rubbley.get_node_or_null("Visual/Mesh") as Node3D
+	assert_object(mesh).is_not_null()
+	if mesh != null:
+		assert_object(mesh.get_parent()).is_same(rubbley.get_node("Visual"))
+
+
+## Absorbing a piece every 0.1 s while Attracting on self restarts Grow each time without
+## stacking it: the swell stays under one Grow's, with its overshoot, plus Attracting's, and
+## the face holds one Expression with no flicker. ADR 0022 ranks Grow over Attracting, so
+## that Expression is Grow's Excited, not Attracting's Strain (see the PR for #239).
+func test_absorb_stream_holds_the_swell_without_stacking() -> void:
+	_build_world()
+	# Headless runs have no camera, so count Rubbley as on screen and let body motion run.
+	_layer.on_screen = null
+	var motion := (_rubbley.get_node("ReactionBody") as ReactionBody).motion()
+	var tick_s := 1.0 / Engine.physics_ticks_per_second
+	await _start_of_tick()
+	_frame.aim = _rubbley.global_position
+	_frame.attract = MoveInputFrame.Attract.PRESSED
+	await step_seconds(tick_s)
+	_frame.attract = MoveInputFrame.Attract.HELD
+	var limit := 1.0 + BODY_MOTION_TUNING.grow_swell * (1.0 + GROW_OVERSHOOT) \
+			+ BODY_MOTION_TUNING.attracting_swell
+	var widest := 0.0
+	var faces: Array[CharacterExpression.Id] = []
+	for piece in 10:
+		_mass.absorbed.emit(0.1, _rubbley.global_position + Vector3(1, 0, 0))
+		for _tick in ceili(0.1 * Engine.physics_ticks_per_second - 1e-6):
+			await get_tree().physics_frame
+			await get_tree().process_frame
+			widest = maxf(widest, motion.swell())
+			faces.append(_layer.expression())
+
+	assert_bool(_has_active(Reaction.Id.ATTRACTING)).is_true()
+	assert_float(widest).is_greater(1.0)
+	var too_wide := "swell reached %.4f, over %.4f" % [widest, limit]
+	assert_float(widest).override_failure_message(too_wide).is_less_equal(limit)
+	for face in faces:
+		assert_int(face).is_equal(CharacterExpression.Id.EXCITED)
 
 
 # A bare world with Rubbley at the origin reading injected frames: no gravity, so the

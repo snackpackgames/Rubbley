@@ -53,9 +53,6 @@ func test_every_shipped_tuning_stats_and_modifier_satisfies_invariants() -> void
 		elif res is ChippedRockTuning:
 			_check_chipped_rock_tuning(res as ChippedRockTuning, path)
 			checked_count += 1
-		elif res is AbsorbPopTuning:
-			_check_absorb_pop_tuning(res as AbsorbPopTuning, path)
-			checked_count += 1
 		elif res is HitFlashTuning:
 			_check_hit_flash_tuning(res as HitFlashTuning, path)
 			checked_count += 1
@@ -321,11 +318,6 @@ func _check_chipped_rock_tuning(tuning: ChippedRockTuning, path: String) -> void
 	assert_float(tuning.min_size).override_failure_message(path).is_greater(0.0)
 	assert_float(tuning.min_size).override_failure_message(path).is_less(tuning.max_size)
 	assert_int(tuning.shapes).override_failure_message(path).is_greater_equal(1)
-
-
-func _check_absorb_pop_tuning(tuning: AbsorbPopTuning, path: String) -> void:
-	assert_float(tuning.swell).override_failure_message(path).is_greater(0.0)
-	assert_float(tuning.duration_s).override_failure_message(path).is_greater(0.0)
 
 
 # Idle looks some way out, and Hit's full-strength speed sits above its floor. Each value
