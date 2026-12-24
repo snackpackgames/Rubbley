@@ -14,6 +14,8 @@
 [ext_resource type="Resource" uid="uid://c4hbm7tq2rwye" path="res://game/characters/body_motion/body_motion_tuning.tres" id="12_body_motion_tuning"]
 [ext_resource type="PackedScene" uid="uid://c8fl0atfacen" path="res://game/characters/faces/floating_face.tscn" id="13_face"]
 [ext_resource type="Script" path="res://game/bodies/contact_reporter.gd" id="14_contacts"]
+[ext_resource type="Script" path="res://game/bodies/planet/planet_reaction_wiring.gd" id="15_wiring"]
+[ext_resource type="Resource" uid="uid://y3qvv4m3ithva" path="res://game/characters/reactions/reaction_wiring_tuning.tres" id="16_wiring_tuning"]
 
 [sub_resource type="SphereShape3D" id="collider"]
 radius = 8.0
@@ -81,5 +83,14 @@ layer = NodePath("../ReactionLayer")
 reaction_body = NodePath("../ReactionBody")
 body = NodePath("..")
 rng = NodePath("../Rng")
+
+[node name="ReactionWiring" type="Node" parent="." node_paths=PackedStringArray("layer", "gravity_body", "targetable", "contacts", "body")]
+script = ExtResource("15_wiring")
+layer = NodePath("../ReactionLayer")
+gravity_body = NodePath("../GravityBody")
+targetable = NodePath("../Targetable")
+contacts = NodePath("../Contacts")
+body = NodePath("..")
+tuning = ExtResource("16_wiring_tuning")
 
 [editable path="Visual/Mesh"]

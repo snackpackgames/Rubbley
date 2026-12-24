@@ -235,19 +235,24 @@ func unregister_camera(camera: Camera3D) -> void:
 		_camera = null
 
 
-## Makes [param rubbley] the one a controller aims around, and at when its stick is at
+## Makes [param body] the one a controller aims around, and at when its stick is at
 ## rest, with [param sphere] his collider's shape, whose radius decides when a long press
 ## or a rub is on him. Rubbley calls it on entering the tree.
-func register_rubbley(rubbley: Node3D, sphere: SphereShape3D) -> void:
-	_rubbley = rubbley
+func register_rubbley(body: Node3D, sphere: SphereShape3D) -> void:
+	_rubbley = body
 	_rubbley_sphere = sphere
 
 
-## Stops aiming around [param rubbley], if he is the registered one.
-func unregister_rubbley(rubbley: Node3D) -> void:
-	if _rubbley == rubbley:
+## Stops aiming around [param body], if he is the registered one.
+func unregister_rubbley(body: Node3D) -> void:
+	if _rubbley == body:
 		_rubbley = null
 		_rubbley_sphere = null
+
+
+## The registered Rubbley, or null when there is none in the tree.
+func rubbley() -> Node3D:
+	return _rubbley
 
 
 # The point on the Play Plane under a point in the registered camera's viewport, or the
