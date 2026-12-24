@@ -198,12 +198,6 @@ collider = NodePath("../Collider")
 tuning = ExtResource("26_body_motion_tuning")
 rng = NodePath("../Rng")
 
-[node name="Face" parent="." node_paths=PackedStringArray("layer", "reaction_body", "body", "rng") instance=ExtResource("27_face")]
-layer = NodePath("../ReactionLayer")
-reaction_body = NodePath("../ReactionBody")
-body = NodePath("..")
-rng = NodePath("../Rng")
-
 [node name="BreakApart" type="Node" parent="." node_paths=PackedStringArray("layer", "reaction_body", "visual", "face", "rng")]
 script = ExtResource("31_break_apart")
 layer = NodePath("../ReactionLayer")
@@ -211,6 +205,12 @@ reaction_body = NodePath("../ReactionBody")
 visual = NodePath("../Visual")
 face = NodePath("../Face")
 color = Color(0.27, 0.22, 0.18, 1)
+rng = NodePath("../Rng")
+
+[node name="Face" parent="." node_paths=PackedStringArray("layer", "reaction_body", "body", "rng") instance=ExtResource("27_face")]
+layer = NodePath("../ReactionLayer")
+reaction_body = NodePath("../ReactionBody")
+body = NodePath("..")
 rng = NodePath("../Rng")
 
 [node name="ReactionWiring" type="Node" parent="." node_paths=PackedStringArray("layer", "moves", "spin", "mass", "contacts", "gravity_body", "body")]

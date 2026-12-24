@@ -77,12 +77,6 @@ collider = NodePath("../Collider")
 tuning = ExtResource("12_body_motion_tuning")
 rng = NodePath("../Rng")
 
-[node name="Face" parent="." node_paths=PackedStringArray("layer", "reaction_body", "body", "rng") instance=ExtResource("13_face")]
-layer = NodePath("../ReactionLayer")
-reaction_body = NodePath("../ReactionBody")
-body = NodePath("..")
-rng = NodePath("../Rng")
-
 [node name="BreakApart" type="Node" parent="." node_paths=PackedStringArray("layer", "reaction_body", "visual", "face", "rng")]
 script = ExtResource("17_break_apart")
 layer = NodePath("../ReactionLayer")
@@ -90,6 +84,12 @@ reaction_body = NodePath("../ReactionBody")
 visual = NodePath("../Visual")
 face = NodePath("../Face")
 color = Color(0.25, 0.4, 0.65, 1)
+rng = NodePath("../Rng")
+
+[node name="Face" parent="." node_paths=PackedStringArray("layer", "reaction_body", "body", "rng") instance=ExtResource("13_face")]
+layer = NodePath("../ReactionLayer")
+reaction_body = NodePath("../ReactionBody")
+body = NodePath("..")
 rng = NodePath("../Rng")
 
 [editable path="Visual/Mesh"]
