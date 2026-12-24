@@ -162,6 +162,11 @@ func test_shipped_break_apart_values_sit_in_their_bands() -> void:
 		["chunk_scale_max", 1.4, 1.4],
 		["shrink_from", 0.6, 0.6],
 		["dust_count", 10.0, 10.0],
+		# Prototype constants the plan's table leaves out.
+		["chunk_tumble_deg_per_s", 360.0, 360.0],
+		["dust_size_r", 0.9, 0.9],
+		["dust_scale_min", 0.8, 0.8],
+		["dust_scale_max", 1.6, 1.6],
 		["dust_grey_blend", 0.55, 0.55],
 		["dust_speed_share", 0.3, 0.3],
 		["dust_scale_from", 0.4, 0.4],
@@ -186,6 +191,9 @@ func test_shipped_break_apart_values_sit_in_their_bands() -> void:
 					.is_between(least - 1e-6, most + 1e-6)
 		assert_bool(tuning.dust_grey.is_equal_approx(Color(0.85, 0.82, 0.78))) \
 				.override_failure_message("%s dust_grey" % tuning.resource_path) \
+				.is_true()
+		assert_bool(tuning.flash_color.is_equal_approx(Color(1.0, 0.95, 0.85, 0.9))) \
+				.override_failure_message("%s flash_color" % tuning.resource_path) \
 				.is_true()
 
 

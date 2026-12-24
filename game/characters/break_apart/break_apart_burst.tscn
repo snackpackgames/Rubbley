@@ -1,0 +1,70 @@
+[gd_scene format=3 uid="uid://bx7burst0chnk"]
+
+[ext_resource type="Script" path="res://game/characters/break_apart/break_apart_burst.gd" id="1_burst"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_chunk"]
+roughness = 0.9
+
+[sub_resource type="Gradient" id="Gradient_soft"]
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_soft"]
+gradient = SubResource("Gradient_soft")
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_dust"]
+transparency = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+albedo_texture = SubResource("GradientTexture2D_soft")
+billboard_mode = 3
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_flash"]
+transparency = 1
+shading_mode = 0
+
+[node name="BreakApartBurst" type="Node3D" node_paths=PackedStringArray("chunks", "chunks_cpu", "dust", "dust_cpu", "flash")]
+physics_interpolation_mode = 2
+script = ExtResource("1_burst")
+chunks = NodePath("Chunks")
+chunks_cpu = NodePath("ChunksCpu")
+dust = NodePath("Dust")
+dust_cpu = NodePath("DustCpu")
+flash = NodePath("Flash")
+chunk_material = SubResource("StandardMaterial3D_chunk")
+dust_material = SubResource("StandardMaterial3D_dust")
+flash_material = SubResource("StandardMaterial3D_flash")
+
+[node name="Chunks" type="GPUParticles3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0, 0)
+cast_shadow = 0
+emitting = false
+one_shot = true
+explosiveness = 1.0
+
+[node name="ChunksCpu" type="CPUParticles3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0, 0)
+cast_shadow = 0
+emitting = false
+one_shot = true
+explosiveness = 1.0
+
+[node name="Dust" type="GPUParticles3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0, 0)
+cast_shadow = 0
+emitting = false
+one_shot = true
+explosiveness = 1.0
+
+[node name="DustCpu" type="CPUParticles3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0, 0)
+cast_shadow = 0
+emitting = false
+one_shot = true
+explosiveness = 1.0
+
+[node name="Flash" type="MeshInstance3D" parent="."]
+visible = false
+cast_shadow = 0

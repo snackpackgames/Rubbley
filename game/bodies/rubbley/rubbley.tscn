@@ -24,6 +24,7 @@
 [ext_resource type="Resource" uid="uid://s4plv8jr2eyhg" path="res://game/characters/reactions/reaction_catalog.tres" id="24_reaction_catalog"]
 [ext_resource type="Script" uid="uid://c2c4ye164segq" path="res://game/characters/body_motion/reaction_body.gd" id="25_reaction_body"]
 [ext_resource type="Resource" uid="uid://c4hbm7tq2rwye" path="res://game/characters/body_motion/body_motion_tuning.tres" id="26_body_motion_tuning"]
+[ext_resource type="Script" path="res://game/characters/break_apart/break_apart.gd" id="31_break_apart"]
 [ext_resource type="PackedScene" uid="uid://c8fl0atfacen" path="res://game/characters/faces/floating_face.tscn" id="27_face"]
 [ext_resource type="Script" path="res://game/bodies/contact_reporter.gd" id="28_contacts"]
 [ext_resource type="Script" path="res://game/bodies/rubbley/rubbley_reaction_wiring.gd" id="29_wiring"]
@@ -195,6 +196,15 @@ body = NodePath("..")
 visual = NodePath("../Visual")
 collider = NodePath("../Collider")
 tuning = ExtResource("26_body_motion_tuning")
+rng = NodePath("../Rng")
+
+[node name="BreakApart" type="Node" parent="." node_paths=PackedStringArray("layer", "reaction_body", "visual", "face", "rng")]
+script = ExtResource("31_break_apart")
+layer = NodePath("../ReactionLayer")
+reaction_body = NodePath("../ReactionBody")
+visual = NodePath("../Visual")
+face = NodePath("../Face")
+color = Color(0.27, 0.22, 0.18, 1)
 rng = NodePath("../Rng")
 
 [node name="Face" parent="." node_paths=PackedStringArray("layer", "reaction_body", "body", "rng") instance=ExtResource("27_face")]

@@ -66,10 +66,18 @@ enum FaceDissolve {
 @export_range(0.01, 5.0, 0.01) var chunk_scale_max := 1.4
 ## The share of its life after which a chunk shrinks away.
 @export_range(0.0, 1.0, 0.01) var shrink_from := 0.6
+## The fastest a chunk tumbles either way, in degrees per second.
+@export_range(0.0, 3600.0, 1.0) var chunk_tumble_deg_per_s := 360.0
 
 @export_group("Dust")
 ## How many puffs of dust the burst throws.
 @export_range(0, 200, 1) var dust_count := 10
+## A puff's full width, in R, before its own scale.
+@export_range(0.01, 5.0, 0.01) var dust_size_r := 0.9
+## The smallest puff, as a multiple of the dust size.
+@export_range(0.01, 5.0, 0.01) var dust_scale_min := 0.8
+## The largest puff, as a multiple of the dust size.
+@export_range(0.01, 5.0, 0.01) var dust_scale_max := 1.6
 ## The grey the dust leans toward from the body's colour.
 @export var dust_grey := Color(0.85, 0.82, 0.78)
 ## How far the dust leans toward the grey, from 0 to 1.
@@ -84,6 +92,8 @@ enum FaceDissolve {
 @export_range(0.0, 1.0, 0.01) var dust_lifetime_share := 0.8
 
 @export_group("Flash")
+## The flash's colour and opacity when it starts.
+@export var flash_color := Color(1.0, 0.95, 0.85, 0.9)
 ## How many times the body's size the flash grows to.
 @export_range(1.0, 5.0, 0.01) var flash_scale := 1.6
 ## How long the flash lasts, in seconds.
