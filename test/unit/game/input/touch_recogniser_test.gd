@@ -103,6 +103,23 @@ func test_a_pinch_out_repels_once() -> void:
 	)
 
 
+## Fingers pinch whatever touch indices the platform gives them: on web an index is the
+## browser's own touch identifier, which may be negative or huge.
+func test_fingers_pinch_whatever_their_touch_indices() -> void:
+	var pairs := [[-1, 0], [0, -1], [-1561325488, -1561325487], [2147483646, 2147483647]]
+	for indices: Array in pairs:
+		_heard.clear()
+		var first: int = indices[0]
+		var second: int = indices[1]
+		_recogniser.press(first, Vector2(100, 100), 0.0)
+		_recogniser.press(second, Vector2(200, 100), 0.05)
+		_recogniser.drag(first, Vector2(120, 100), 0.1)
+		_recogniser.release(first)
+		_recogniser.release(second)
+		var message := "fingers %s heard %s" % [indices, _names()]
+		assert_array(_names()).override_failure_message(message).contains_exactly([&"in"])
+
+
 ## Two fingers dragged together Nudge in screen terms, y up, springing back on lift.
 func test_a_two_finger_drag_nudges() -> void:
 	_two_fingers_down(Vector2(100, 200), Vector2(200, 200))

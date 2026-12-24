@@ -6,6 +6,7 @@
 [ext_resource type="Resource" path="res://game/input/touch_reticle_tuning.tres" id="4_reticle_tuning"]
 [ext_resource type="Script" path="res://game/input/aim_cursor.gd" id="5_cursor"]
 [ext_resource type="Resource" path="res://game/input/aim_cursor_tuning.tres" id="6_cursor_tuning"]
+[ext_resource type="Script" path="res://game/input/web_smoke_probe.gd" id="7_probe"]
 
 [node name="MoveInput" type="Node" node_paths=PackedStringArray("reticle", "aim_cursor")]
 script = ExtResource("1_input")
@@ -23,3 +24,6 @@ tuning = ExtResource("4_reticle_tuning")
 [node name="AimCursor" type="Node2D" parent="ReticleLayer"]
 script = ExtResource("5_cursor")
 tuning = ExtResource("6_cursor_tuning")
+
+[node name="WebSmokeProbe" type="Node" parent="."]
+script = ExtResource("7_probe")
