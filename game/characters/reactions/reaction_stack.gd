@@ -9,6 +9,8 @@ var _catalog: ReactionCatalog
 var _entries: Array[ActiveReaction] = []
 var _idle: ActiveReaction
 var _next_order := 0
+# Default lengths that replace the catalog's for this Character, in seconds.
+var _own_lengths_s: Dictionary[Reaction.Id, float] = { }
 
 
 ## Builds a stack that reads priorities and default lengths from [param catalog].
@@ -53,6 +55,12 @@ func release(id: Reaction.Id, band := Reaction.Band.GAMEPLAY) -> void:
 	if entry == null or entry == _idle:
 		return
 	_entries.erase(entry)
+
+
+## Sets how long [param id] lasts on this Character when [method play] is given no length,
+## in seconds, in place of the catalog's default. Entries already playing keep theirs.
+func set_default_length(id: Reaction.Id, length_s: float) -> void:
+	_own_lengths_s[id] = length_s
 
 
 ## Sets what Idle looks at. Null means no cause.
@@ -144,5 +152,7 @@ func _priority(id: Reaction.Id) -> int:
 
 
 func _default_length_s(id: Reaction.Id) -> float:
+	if _own_lengths_s.has(id):
+		return _own_lengths_s[id]
 	var spec := _catalog.spec(id)
 	return spec.default_length_s if spec != null else 0.0

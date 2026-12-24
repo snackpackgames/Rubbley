@@ -23,3 +23,5 @@ extends Resource
 @export_range(0.0, 100.0, 0.1, "or_greater") var capture_radius_m := 0.0
 ## The Character's Floating Face. Null for a body that wears none, such as debris.
 @export var face: CharacterFace
+## How the Character breaks apart. Null for a body that never does, such as debris.
+@export var break_apart: BreakApartTuning

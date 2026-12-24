@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://game/bodies/body_tuning.gd" id="1_tuning"]
 [ext_resource type="Resource" uid="uid://c2mrdotke6gw" path="res://game/bodies/rubbley/rubbley_character_face.tres" id="2_face"]
+[ext_resource type="Resource" uid="uid://bk3rumb1eb0q5" path="res://game/bodies/rubbley/rubbley_break_apart_tuning.tres" id="3_break_apart"]
 
 [resource]
 script = ExtResource("1_tuning")
@@ -13,3 +14,4 @@ max_starting_spin_rad_per_s = 0.8
 continuous_cd = true
 capturable = true
 face = ExtResource("2_face")
+break_apart = ExtResource("3_break_apart")

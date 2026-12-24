@@ -13,6 +13,9 @@ uniform vec2 grid = vec2(1.0);
 // How far full gaze moves the pupils, in cell UV units.
 uniform float pupil_travel = 0.05;
 
+// The hot rim round the holes a burning face opens (#142).
+uniform vec3 burn_color : source_color = vec3(1.0, 0.55, 0.15);
+
 // Eye, pupil, brow and mouth cells. -1 draws nothing.
 instance uniform vec4 frames = vec4(-1.0);
 // Where the pupils look, -1 to 1 on each axis, +y up.
@@ -21,7 +24,7 @@ instance uniform vec2 gaze = vec2(0.0);
 instance uniform vec4 tint : source_color = vec4(1.0);
 // The break-apart's dissolve, 0 to 1. Nothing happens at 0.
 instance uniform float dissolve = 0.0;
-// 0 none, 1 burn, 2 pop. The break-apart plan gives them their looks.
+// 0 none, 1 burn: noise holes eat the face, 2 pop: it fades while the script grows it.
 instance uniform float dissolve_mode = 0.0;
 // How far toward the camera the face is drawn, in metres, so it stays over its own body.
 instance uniform float depth_pull = 0.0;
@@ -40,6 +43,21 @@ vec4 cell(float index, vec2 uv) {
 
 vec4 over(vec4 below, vec4 above) {
 	return vec4(mix(below.rgb, above.rgb, above.a), above.a + below.a * (1.0 - above.a));
+}
+
+float hash(vec2 p) {
+	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+}
+
+float value_noise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	float a = hash(i);
+	float b = hash(i + vec2(1.0, 0.0));
+	float c = hash(i + vec2(0.0, 1.0));
+	float d = hash(i + vec2(1.0, 1.0));
+	return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
 }
 
 void vertex() {
@@ -61,6 +79,16 @@ void fragment() {
 	color = over(color, vec4(pupil.rgb, pupil.a * white));
 	color = over(color, cell(frames.z, UV));
 	color = over(color, cell(frames.w, UV));
+	if (dissolve_mode > 0.5 && dissolve_mode < 1.5) {
+		float n = value_noise(UV * 14.0) * 0.7 + value_noise(UV * 37.0) * 0.3;
+		float edge = n - dissolve * 1.1;
+		if (edge < 0.0) {
+			discard;
+		}
+		color.rgb = mix(burn_color, color.rgb, smoothstep(0.0, 0.08, edge));
+	} else if (dissolve_mode >= 1.5) {
+		color.a *= 1.0 - dissolve;
+	}
 	ALBEDO = color.rgb;
-	ALPHA = color.a * (1.0 - dissolve * step(0.5, dissolve_mode));
+	ALPHA = color.a;
 }

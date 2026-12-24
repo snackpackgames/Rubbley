@@ -6,6 +6,8 @@ extends RefCounted
 
 # Below this length, in metres, a cause is at the face's centre and gives no direction.
 const _CENTRED_M := 1e-4
+# How long the pupils look at each dart before the next (#142).
+const _DART_S := 1.0 / 60.0
 
 var _style: FaceStyle
 var _tuning: FloatingFaceTuning
@@ -17,6 +19,10 @@ var _until_blink_s := 0.0
 var _blink_s := -1.0
 var _look_phase := 0.0
 var _gaze := Vector2.ZERO
+# How the Character breaks apart, or null when it doesn't, and its pupils' current dart.
+var _break_apart: BreakApartTuning
+var _dart := Vector2.ZERO
+var _dart_left_s := 0.0
 var _frames := Vector4(-1.0, -1.0, -1.0, -1.0)
 
 
@@ -30,10 +36,17 @@ func _init(style: FaceStyle, tuning: FloatingFaceTuning, rng: RandomNumberGenera
 	_until_blink_s = _blink_wait_s()
 
 
+## Sets how the pupils dart while the Character breaks apart. Null means they don't.
+func set_break_apart(break_apart: BreakApartTuning) -> void:
+	_break_apart = break_apart
+
+
 ## Advances the face by [param delta_s] seconds showing [param expression]. [param look] is
 ## the cause's offset from the face's centre on the camera's x and y axes, in metres; only
 ## [constant ReactionCause.Kind.NODE], [constant ReactionCause.Kind.POINT] and
-## [constant ReactionCause.Kind.ALONG_MOVEMENT] read it.
+## [constant ReactionCause.Kind.ALONG_MOVEMENT] read it. On
+## [constant CharacterExpression.Id.DOOMED], Break apart's Expression, the pupils dart in
+## panic instead.
 func step(
 	delta_s: float,
 	expression: CharacterExpression.Id,
@@ -48,6 +61,9 @@ func step(
 		_expression_s += delta_s
 	_step_blink(delta_s)
 	_frames = _parts()
+	if expression == CharacterExpression.Id.DOOMED and _break_apart != null:
+		_step_dart(delta_s)
+		return
 	var target := _gaze_target(delta_s, gaze_kind, look)
 	_gaze = _gaze.lerp(target, 1.0 - exp(-delta_s * _tuning.gaze_ease_per_s))
 
@@ -73,6 +89,17 @@ func _step_blink(delta_s: float) -> void:
 	_until_blink_s -= delta_s
 	if _until_blink_s <= 0.0:
 		_blink_s = 0.0
+
+
+func _step_dart(delta_s: float) -> void:
+	_dart_left_s -= delta_s
+	if _dart_left_s <= 0.0:
+		_dart_left_s = _DART_S
+		_dart = (
+			Vector2(_rng.randf_range(-1.0, 1.0), _rng.randf_range(-1.0, 1.0))
+			* _break_apart.pupil_dart_reach
+		)
+	_gaze = _gaze.lerp(_dart, 1.0 - exp(-delta_s * _break_apart.pupil_dart_ease_per_s))
 
 
 func _parts() -> Vector4:

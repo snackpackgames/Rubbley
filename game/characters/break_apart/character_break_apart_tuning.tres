@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="BreakApartTuning" format=3 uid="uid://dp4snappyp0px"]
+
+[ext_resource type="Script" path="res://game/characters/break_apart/break_apart_tuning.gd" id="1_tuning"]
+
+[resource]
+script = ExtResource("1_tuning")
+beat_s = 0.4
+shake_r = 0.09
+swell = 0.08
+shake_rate_hz = 30.0
+shake_chase_per_s = 60.0
+shake_vertical_share = 0.3
+shake_ramp_from = 0.35
+held_pulse_low = 0.8
+held_pulse_rad_per_s = 7.0
+pupil_dart_reach = 0.35
+pupil_dart_ease_per_s = 20.0
+face_dissolve = 1
+dissolve_s = 0.3
+pop_face_grow = 1.6
+chunk_count = 20
+chunk_size_r = 0.18
+scatter_speed_m_per_s = 12.0
+chunk_lifetime_s = 0.7
+emission_radius_r = 0.6
+spread_deg = 180.0
+flatness = 0.6
+start_speed_min = 0.5
+chunk_scale_min = 0.6
+chunk_scale_max = 1.4
+shrink_from = 0.6
+dust_count = 10
+dust_grey = Color(0.85, 0.82, 0.78, 1)
+dust_grey_blend = 0.55
+dust_speed_share = 0.3
+dust_scale_from = 0.4
+dust_alpha = 0.7
+dust_lifetime_share = 0.8
+flash_scale = 1.6
+flash_s = 0.12

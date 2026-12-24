@@ -132,6 +132,63 @@ func test_shipped_face_scales_sit_in_their_band() -> void:
 				.is_between(0.95, 1.35)
 
 
+## Both shipped break-apart looks sit in their bands: between #142's two lanes where they
+## differ, its list for the chunk lifetime, otherwise pinned to the value #142 approved.
+func test_shipped_break_apart_values_sit_in_their_bands() -> void:
+	# [export, least, most].
+	var bands: Array = [
+		["beat_s", 0.4, 0.9],
+		["shake_r", 0.09, 0.14],
+		["swell", 0.08, 0.15],
+		["dissolve_s", 0.3, 0.3],
+		["pop_face_grow", 1.6, 1.6],
+		["chunk_count", 20.0, 28.0],
+		["chunk_size_r", 0.18, 0.18],
+		["scatter_speed_m_per_s", 8.0, 12.0],
+		["chunk_lifetime_s", 0.4, 2.2],
+		["shake_rate_hz", 30.0, 30.0],
+		["shake_chase_per_s", 60.0, 60.0],
+		["shake_vertical_share", 0.3, 0.3],
+		["shake_ramp_from", 0.35, 0.35],
+		["held_pulse_low", 0.8, 0.8],
+		["held_pulse_rad_per_s", 7.0, 7.0],
+		["pupil_dart_reach", 0.35, 0.35],
+		["pupil_dart_ease_per_s", 20.0, 20.0],
+		["emission_radius_r", 0.6, 0.6],
+		["spread_deg", 180.0, 180.0],
+		["flatness", 0.6, 0.6],
+		["start_speed_min", 0.5, 0.5],
+		["chunk_scale_min", 0.6, 0.6],
+		["chunk_scale_max", 1.4, 1.4],
+		["shrink_from", 0.6, 0.6],
+		["dust_count", 10.0, 10.0],
+		["dust_grey_blend", 0.55, 0.55],
+		["dust_speed_share", 0.3, 0.3],
+		["dust_scale_from", 0.4, 0.4],
+		["dust_alpha", 0.7, 0.7],
+		["dust_lifetime_share", 0.8, 0.8],
+		["flash_scale", 1.6, 1.6],
+		["flash_s", 0.12, 0.12],
+	]
+	var tunings: Array[BreakApartTuning] = [
+		load("res://game/bodies/rubbley/rubbley_break_apart_tuning.tres"),
+		load("res://game/characters/break_apart/character_break_apart_tuning.tres"),
+	]
+	for tuning in tunings:
+		for band: Array in bands:
+			var export_name: String = band[0]
+			var least: float = band[1]
+			var most: float = band[2]
+			var value: float = tuning.get(export_name)
+			assert_float(value) \
+					.override_failure_message("%s %s is %.3f, outside %.3f–%.3f"
+			% [tuning.resource_path, export_name, value, least, most]) \
+					.is_between(least - 1e-6, most + 1e-6)
+		assert_bool(tuning.dust_grey.is_equal_approx(Color(0.85, 0.82, 0.78))) \
+				.override_failure_message("%s dust_grey" % tuning.resource_path) \
+				.is_true()
+
+
 ## Every shipped Floating Face value sits in its band: the prototype's list (#220) where it
 ## offered one, otherwise pinned to the value #62 or #220 chose.
 func test_shipped_face_values_sit_in_their_bands() -> void:

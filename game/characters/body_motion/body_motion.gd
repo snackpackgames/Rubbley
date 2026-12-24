@@ -33,6 +33,12 @@ var _wobble_t := -1.0
 var _tremble := Vector3.ZERO
 var _tremble_target := Vector3.ZERO
 var _tremble_left_s := 0.0
+# How the Character breaks apart, or null when it doesn't, and that beat's shake.
+var _break_apart: BreakApartTuning
+var _shake := Vector3.ZERO
+var _shake_target := Vector3.ZERO
+var _shake_left_s := 0.0
+var _shake_r := 0.0
 
 # The Spin: its axis, its elapsed time or negative when it isn't active, its angle, the
 # body's orientation when it started, and whether that is still to be read.
@@ -55,6 +61,12 @@ func _init(tuning: BodyMotionTuning, rng: RandomNumberGenerator, phase: float) -
 	_tuning = tuning
 	_rng = rng
 	_phase = phase
+
+
+## Sets how the Character shakes and swells through Break apart's beat. Null means it
+## doesn't.
+func set_break_apart(break_apart: BreakApartTuning) -> void:
+	_break_apart = break_apart
 
 
 ## Fires the opening impulse of [param active], a Reaction that just started or restarted.
@@ -95,6 +107,7 @@ func step(
 	var drift := Vector3.ZERO
 	var newest_order := -1
 	var spin_t := -1.0
+	_shake_r = 0.0
 	for entry in active:
 		var t := entry.elapsed_s
 		var axis: Vector3 = axes.get(entry.id, _start_axes.get(entry, Vector3.ZERO))
@@ -158,6 +171,10 @@ func step(
 				spin_t = t
 				if t >= _spin_brake_end_s() and t < _spin_twist_end_s():
 					_s_target -= _tuning.spin_twist_squash
+			Reaction.Id.BREAK_APART:
+				if _break_apart != null:
+					_shake_r += _shake_r_at(entry)
+					u_target += _break_apart.swell * clampf(t / _break_apart.beat_s, 0.0, 1.0)
 		if amp > 0.0 and amp > tremble_r:
 			tremble_hz = amp_hz
 		tremble_r += amp
@@ -167,6 +184,7 @@ func step(
 	_step_springs(delta_s, u_target)
 	var wobble := _step_wobble(delta_s)
 	_step_tremble(delta_s, tremble_r, tremble_hz)
+	_step_shake(delta_s)
 
 	var bob := _tuning.idle_bob_r * sin(TAU * _tuning.idle_bob_hz * time_s + _phase)
 	var breathe := (
@@ -175,7 +193,7 @@ func step(
 	var sway_basis := Basis(Vector3.UP, 0.5 * sway) * Basis(camera_back.normalized(), sway)
 	_swell = _u * breathe
 	_deform = sway_basis * _stretch(1.0 + _s + wobble) * Basis.from_scale(Vector3.ONE * _swell)
-	_offset = drift + _tremble + Vector3(0.0, bob, 0.0)
+	_offset = drift + _tremble + _shake + Vector3(0.0, bob, 0.0)
 
 
 ## World-space sway × the volume-kept stretch along the current axis × the uniform swell
@@ -184,7 +202,7 @@ func deform() -> Basis:
 	return _deform
 
 
-## World-space Stunned drift, tremble and Idle bob, in units of R.
+## World-space Stunned drift, tremble, Break apart shake and Idle bob, in units of R.
 func offset() -> Vector3:
 	return _offset
 
@@ -197,6 +215,11 @@ func swell() -> float:
 ## The squash spring's current value: above 0 stretches, below 0 squashes. For tests.
 func squash() -> float:
 	return _s
+
+
+## How far Break apart shook the body on the last step at most, in units of R. For tests.
+func shake_r() -> float:
+	return _shake_r
 
 
 ## Spin's current twist-plus-release angle about [method spin_axis], in radians: negative
@@ -272,16 +295,41 @@ func _step_tremble(delta_s: float, amplitude_r: float, rate_hz: float) -> void:
 	_tremble_left_s -= delta_s
 	if _tremble_left_s <= 0.0:
 		_tremble_left_s = 1.0 / rate_hz
-		var v := _tuning.tremble_vertical_share
-		_tremble_target = (
-			Vector3(
-				_rng.randf_range(-1.0, 1.0),
-				_rng.randf_range(-v, v),
-				_rng.randf_range(-1.0, 1.0),
-			)
-			* amplitude_r
-		)
+		_tremble_target = _random_offset(_tuning.tremble_vertical_share) * amplitude_r
 	_tremble = _tremble.lerp(_tremble_target, 1.0 - exp(-delta_s * _tuning.tremble_chase_per_s))
+
+
+# How hard [param entry], a Break apart, shakes now, in R (#142): it ramps up over the beat,
+# and once held past it, pulses so a long hold doesn't flatten into noise.
+func _shake_r_at(entry: ActiveReaction) -> float:
+	var t := entry.elapsed_s
+	if entry.held and t > _break_apart.beat_s:
+		var pulse := 0.5 + 0.5 * sin(_break_apart.held_pulse_rad_per_s * t)
+		return _break_apart.shake_r * lerpf(_break_apart.held_pulse_low, 1.0, pulse)
+	var progress := clampf(t / _break_apart.beat_s, 0.0, 1.0)
+	return _break_apart.shake_r * lerpf(_break_apart.shake_ramp_from, 1.0, progress)
+
+
+# Like the tremble, at Break apart's own rate and chase.
+func _step_shake(delta_s: float) -> void:
+	if _shake_r <= 0.0:
+		_shake = Vector3.ZERO
+		_shake_left_s = 0.0
+		return
+	_shake_left_s -= delta_s
+	if _shake_left_s <= 0.0:
+		_shake_left_s = 1.0 / _break_apart.shake_rate_hz
+		_shake_target = _random_offset(_break_apart.shake_vertical_share) * _shake_r
+	_shake = _shake.lerp(_shake_target, 1.0 - exp(-delta_s * _break_apart.shake_chase_per_s))
+
+
+# A random offset within 1 on X and Z, and within [param vertical_share] on Y.
+func _random_offset(vertical_share: float) -> Vector3:
+	return Vector3(
+		_rng.randf_range(-1.0, 1.0),
+		_rng.randf_range(-vertical_share, vertical_share),
+		_rng.randf_range(-1.0, 1.0),
+	)
 
 
 # R · diag(1/√st, 1/√st, st) · R⁻¹, where R turns local Z onto the axis.

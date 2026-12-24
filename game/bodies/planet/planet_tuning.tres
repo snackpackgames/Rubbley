@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://game/bodies/body_tuning.gd" id="1_tuning"]
 [ext_resource type="Resource" uid="uid://v4sgqutzw1fa" path="res://game/characters/faces/planet_character_face.tres" id="2_face"]
+[ext_resource type="Resource" uid="uid://dp4snappyp0px" path="res://game/characters/break_apart/character_break_apart_tuning.tres" id="3_break_apart"]
 
 [resource]
 script = ExtResource("1_tuning")
@@ -13,3 +14,4 @@ max_starting_spin_rad_per_s = 0.8
 continuous_cd = false
 capture_radius_m = 20.0
 face = ExtResource("2_face")
+break_apart = ExtResource("3_break_apart")
