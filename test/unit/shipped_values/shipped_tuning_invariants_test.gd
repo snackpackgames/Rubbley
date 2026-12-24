@@ -369,6 +369,11 @@ func _check_floating_face_tuning(tuning: FloatingFaceTuning, path: String) -> vo
 		tuning.gaze_ease_per_s,
 		tuning.unfocused_rate,
 		tuning.hover_hz,
+		tuning.drift_half_life_s,
+		tuning.drift_look_m,
+		tuning.drift_speed_m_per_s,
+		tuning.bobble_stiffness,
+		tuning.bobble_damping,
 	]:
 		assert_float(value).override_failure_message(path).is_greater(0.0)
 	assert_float(tuning.hover_r).override_failure_message(path).is_less(tuning.float_gap_r)

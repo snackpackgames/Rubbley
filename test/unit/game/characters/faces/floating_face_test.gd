@@ -61,6 +61,18 @@ func test_face_is_billboarded_and_never_squashed() -> void:
 		assert_float(basis.z.normalized().dot(camera_z)).is_equal_approx(1.0, 1e-4)
 
 
+## A cause to the right hangs the face on a normal tilted that way, never past 10°.
+func test_face_drifts_toward_its_cause() -> void:
+	await step_seconds(0.1)
+	var right := _camera.global_basis.x.normalized()
+	_layer.hold(Reaction.Id.PULLING, ReactionCause.at_point(right * 20.0))
+	await step_seconds(0.8)
+	var to_cam := _rubbley.global_position.direction_to(_camera.global_position)
+	assert_float(_face.anchor_normal().dot(right)).is_greater(0.1)
+	assert_float(rad_to_deg(_face.anchor_normal().angle_to(to_cam))) \
+			.is_between(8.0, TUNING.drift_max_deg + 0.5)
+
+
 ## Doubling Rubbley's collider radius doubles his face.
 func test_face_follows_mass() -> void:
 	await step_seconds(0.1)

@@ -1,10 +1,11 @@
 class_name FloatingFace
 extends MeshInstance3D
 ## A Character's Floating Face (GDD VISUALS → Characters → Floating Faces; #58, #62): one
-## billboarded quad hanging a small gap off the side of the body nearest the camera. It
-## shows the winning Reaction's Expression and looks at its cause through [FaceState], and
-## draws with one material shared by every face of its Face Style. It moves every rendered
-## frame, and does nothing while the Character is off screen (ADR 0022).
+## billboarded quad hanging a small gap off the side of the body nearest the camera, which
+## drifts, bobbles and rolls with [FaceMotion]. It shows the winning Reaction's Expression
+## and looks at its cause through [FaceState], and draws with one material shared by every
+## face of its Face Style. It moves every rendered frame, and does nothing while the
+## Character is off screen (ADR 0022).
 
 # Every atlas cell is this many pixels across (ADR 0023).
 const _CELL_PX := 256.0
@@ -26,6 +27,7 @@ static var _materials: Dictionary[FaceStyle, ShaderMaterial] = { }
 @export var rng: Rng
 
 var _state: FaceState
+var _motion: FaceMotion
 var _time_s := 0.0
 var _hover_phase := 0.0
 var _gaze_kind := ReactionCause.Kind.NONE
@@ -62,6 +64,7 @@ func _ready() -> void:
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	material_override = material_for(character_face.style)
+	_motion = FaceMotion.new(tuning)
 	_reseed(RandomNumberGenerator.new())
 	if rng != null:
 		rng.seeded.connect(_on_seeded)
@@ -89,7 +92,11 @@ func advance(delta_s: float) -> void:
 		to_cam = cam.z
 	var radius_m := reaction_body.visual_radius_m()
 	var size_m := face_size_m()
-	_anchor_normal = to_cam
+	var look := _look(centre, cam)
+	_step_motion(delta_s, look, cam)
+	var drift := _motion.drift()
+	var reach := tan(deg_to_rad(tuning.drift_max_deg))
+	_anchor_normal = (to_cam + (cam.x * drift.x + cam.y * drift.y) * reach).normalized()
 	var n := _anchor_normal
 	var anchor := centre + (reaction_body.motion().deform() * n) * _collider_radius_m()
 	var hover := sin(_time_s * TAU * tuning.hover_hz + _hover_phase) * tuning.hover_r
@@ -97,10 +104,9 @@ func advance(delta_s: float) -> void:
 	var tilt := sqrt(maxf(0.0, 1.0 - pow(n.dot(to_cam), 2.0)))
 	var clearance := 0.5 * size_m * tilt + tuning.clearance_r * radius_m
 	global_transform = Transform3D(
-		cam * Basis.from_scale(Vector3.ONE * size_m),
+		cam * Basis(Vector3.BACK, _motion.roll()) * Basis.from_scale(Vector3.ONE * size_m),
 		anchor + n * lift + to_cam * clearance,
 	)
-	var look := _look(centre, cam)
 	_state.step(delta_s, layer.expression(), _gaze_kind, look)
 	set_instance_shader_parameter(&"frames", _state.frames())
 	set_instance_shader_parameter(&"gaze", _state.gaze())
@@ -123,6 +129,20 @@ func face_size_m() -> float:
 ## [constant ReactionCause.Kind.NONE].
 func gaze_kind() -> ReactionCause.Kind:
 	return _gaze_kind
+
+
+func _step_motion(delta_s: float, look: Vector2, cam: Basis) -> void:
+	var velocity := body.linear_velocity
+	var body_motion := reaction_body.motion()
+	_motion.step(
+		delta_s,
+		look,
+		Vector2(velocity.dot(cam.x), velocity.dot(cam.y)),
+		body.angular_velocity.dot(cam.z),
+		body_motion.spin_angle(),
+		body_motion.spin_axis().dot(cam.z),
+		body_motion.spin_turns(),
+	)
 
 
 func _on_seeded(source: RandomNumberGenerator) -> void:
