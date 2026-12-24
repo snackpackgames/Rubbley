@@ -71,6 +71,9 @@ func test_every_shipped_tuning_stats_and_modifier_satisfies_invariants() -> void
 		elif res is AttractCueTuning:
 			_check_attract_cue_tuning(res as AttractCueTuning, path)
 			checked_count += 1
+		elif res is BreakApartTuning:
+			_check_break_apart_tuning(res as BreakApartTuning, path)
+			checked_count += 1
 		elif res is InputTuning:
 			_check_input_tuning(res as InputTuning, path)
 			checked_count += 1
@@ -247,6 +250,9 @@ func _check_body_tuning(tuning: BodyTuning, path: String) -> void:
 		tuning.max_starting_spin_rad_per_s,
 	)
 	assert_float(tuning.capture_radius_m).override_failure_message(path).is_greater_equal(0.0)
+	# Every Character, a body with a face, can break apart.
+	if tuning.face != null:
+		assert_object(tuning.break_apart).override_failure_message(path).is_not_null()
 
 
 func _check_gravity_tuning(tuning: GravityTuning, path: String) -> void:
@@ -388,6 +394,24 @@ func _check_attract_cue_tuning(tuning: AttractCueTuning, path: String) -> void:
 	assert_float(tuning.widest_ring).override_failure_message(path).is_between(0.001, 0.5)
 	assert_float(tuning.max_opacity).override_failure_message(path).is_between(0.01, 1.0)
 	assert_float(tuning.tether_width_m).override_failure_message(path).is_greater(0.0)
+
+
+# A break has some beat, dissolve and burst to it, and its ranges run low to high. Each
+# value's band is in reaction_feel_invariants_test.gd.
+func _check_break_apart_tuning(tuning: BreakApartTuning, path: String) -> void:
+	for value: float in [
+		tuning.beat_s,
+		tuning.dissolve_s,
+		tuning.shake_rate_hz,
+		tuning.chunk_lifetime_s,
+		tuning.flash_s,
+	]:
+		assert_float(value).override_failure_message(path).is_greater(0.0)
+	assert_int(tuning.chunk_count).override_failure_message(path).is_greater_equal(1)
+	assert_float(tuning.shake_ramp_from).override_failure_message(path).is_between(0.0, 1.0)
+	assert_float(tuning.held_pulse_low).override_failure_message(path).is_between(0.0, 1.0)
+	assert_float(tuning.chunk_scale_min).override_failure_message(path) \
+			.is_less_equal(tuning.chunk_scale_max)
 
 
 func _check_input_tuning(tuning: InputTuning, path: String) -> void:

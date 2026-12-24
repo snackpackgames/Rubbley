@@ -75,6 +75,13 @@ func release(id: Reaction.Id, band := Reaction.Band.GAMEPLAY) -> void:
 	_check_winner()
 
 
+## Sets how long [param id] lasts on this Character when [method play] is given no length,
+## in seconds, in place of the catalog's default.
+func set_default_length(id: Reaction.Id, length_s: float) -> void:
+	_ensure_stack()
+	_stack.set_default_length(id, length_s)
+
+
 ## Sets what Idle looks at.
 func set_idle_cause(cause: ReactionCause) -> void:
 	_ensure_stack()

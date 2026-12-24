@@ -29,6 +29,9 @@ func _ready() -> void:
 	assert(visual != null, "%s needs a Visual pivot" % name)
 	assert(collider != null, "%s needs a collider" % name)
 	assert(tuning != null, "%s needs a BodyMotionTuning" % name)
+	var break_apart := _break_apart()
+	if break_apart != null:
+		layer.set_default_length(Reaction.Id.BREAK_APART, break_apart.beat_s)
 	_motion = _new_motion(RandomNumberGenerator.new())
 	layer.started.connect(_on_started)
 	if rng != null:
@@ -82,6 +85,14 @@ func _on_seeded(source: RandomNumberGenerator) -> void:
 
 func _new_motion(source: RandomNumberGenerator) -> BodyMotion:
 	return BodyMotion.new(tuning, source, source.randf() * TAU)
+
+
+# How the body's type breaks apart, or null when it doesn't.
+func _break_apart() -> BreakApartTuning:
+	var play_plane_body := body as PlayPlaneBody
+	if play_plane_body == null or play_plane_body.tuning == null:
+		return null
+	return play_plane_body.tuning.break_apart
 
 
 # The unit axis [param active] stretches or squashes along, on the Play Plane in world
