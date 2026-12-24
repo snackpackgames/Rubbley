@@ -115,8 +115,7 @@ func advance(delta_s: float) -> void:
 		anchor + n * lift + to_cam * clearance,
 	)
 	var look := _look(centre, cam)
-	var breaking_apart := layer.winner().id == Reaction.Id.BREAK_APART
-	_state.step(delta_s, layer.expression(), _gaze_kind, look, breaking_apart)
+	_state.step(delta_s, layer.expression(), _gaze_kind, look)
 	set_instance_shader_parameter(&"frames", _state.frames())
 	set_instance_shader_parameter(&"gaze", _state.gaze())
 	set_instance_shader_parameter(&"tint", character_face.tint)

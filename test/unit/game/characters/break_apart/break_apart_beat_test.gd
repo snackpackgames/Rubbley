@@ -100,13 +100,7 @@ func test_doomed_pupils_dart() -> void:
 	var moved := 0
 	var last := state.gaze()
 	for _frame in 120:
-		state.step(
-			STEP_S,
-			CharacterExpression.Id.DOOMED,
-			ReactionCause.Kind.NONE,
-			Vector2.ZERO,
-			true,
-		)
+		state.step(STEP_S, CharacterExpression.Id.DOOMED, ReactionCause.Kind.NONE, Vector2.ZERO)
 		var gaze := state.gaze()
 		if gaze.distance_to(last) > 0.01:
 			moved += 1

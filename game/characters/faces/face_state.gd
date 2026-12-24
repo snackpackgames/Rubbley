@@ -44,14 +44,14 @@ func set_break_apart(break_apart: BreakApartTuning) -> void:
 ## Advances the face by [param delta_s] seconds showing [param expression]. [param look] is
 ## the cause's offset from the face's centre on the camera's x and y axes, in metres; only
 ## [constant ReactionCause.Kind.NODE], [constant ReactionCause.Kind.POINT] and
-## [constant ReactionCause.Kind.ALONG_MOVEMENT] read it. While [param breaking_apart] the
-## pupils dart in panic instead.
+## [constant ReactionCause.Kind.ALONG_MOVEMENT] read it. On
+## [constant CharacterExpression.Id.DOOMED], Break apart's Expression, the pupils dart in
+## panic instead.
 func step(
 	delta_s: float,
 	expression: CharacterExpression.Id,
 	gaze_kind: ReactionCause.Kind,
 	look: Vector2,
-	breaking_apart := false,
 ) -> void:
 	_time_s += delta_s
 	if expression != _expression:
@@ -61,7 +61,7 @@ func step(
 		_expression_s += delta_s
 	_step_blink(delta_s)
 	_frames = _parts()
-	if breaking_apart and _break_apart != null:
+	if expression == CharacterExpression.Id.DOOMED and _break_apart != null:
 		_step_dart(delta_s)
 		return
 	var target := _gaze_target(delta_s, gaze_kind, look)
