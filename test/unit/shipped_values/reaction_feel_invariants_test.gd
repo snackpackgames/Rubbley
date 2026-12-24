@@ -5,6 +5,7 @@ extends GdUnitTestSuite
 
 const CATALOG := preload("res://game/characters/reactions/reaction_catalog.tres")
 const BODY_MOTION_TUNING := preload("res://game/characters/body_motion/body_motion_tuning.tres")
+const WIRING_TUNING := preload("res://game/characters/reactions/reaction_wiring_tuning.tres")
 
 
 ## Every played Reaction's default length sits in its band.
@@ -161,3 +162,22 @@ func test_shipped_face_values_sit_in_their_bands() -> void:
 				.override_failure_message("%s is %.3f, outside %.3f–%.3f"
 		% [export_name, value, least, most]) \
 				.is_between(least - 1e-6, most + 1e-6)
+
+
+## The wiring's three values are pinned exactly: #220 and #224 chose them and offered no list.
+func test_shipped_wiring_values_are_pinned() -> void:
+	# [export, value].
+	var pins: Array = [
+		# Gaze reach, surface to surface (#220, #224).
+		["idle_gaze_range_m", 8.0],
+		# Hit's floor and full-strength speed (#220).
+		["hit_min_speed_m_per_s", 1.0],
+		["hit_full_speed_m_per_s", 10.0],
+	]
+	for pin: Array in pins:
+		var export_name: String = pin[0]
+		var expected: float = pin[1]
+		var value: float = WIRING_TUNING.get(export_name)
+		assert_float(value) \
+				.override_failure_message("%s is %.3f, not %.3f" % [export_name, value, expected]) \
+				.is_equal_approx(expected, 1e-6)

@@ -13,8 +13,6 @@
 [ext_resource type="Script" path="res://game/bodies/rubbley/rubbley_live_stats.gd" id="11_live_stats"]
 [ext_resource type="Script" path="res://game/bodies/rubbley/rubbley_mass.gd" id="12_mass"]
 [ext_resource type="Resource" path="res://game/bodies/rubbley/collision_damage_tuning.tres" id="13_damage"]
-[ext_resource type="Script" path="res://game/bodies/rubbley/rubbley_absorb_pop.gd" id="14_pop"]
-[ext_resource type="Resource" path="res://game/bodies/rubbley/absorb_pop_tuning.tres" id="15_pop_tuning"]
 [ext_resource type="Script" path="res://game/bodies/rubbley/rubbley_attract_cue.gd" id="16_cue"]
 [ext_resource type="Resource" path="res://game/common/attract_cue_tuning.tres" id="17_cue_tuning"]
 [ext_resource type="Script" path="res://game/bodies/rubbley/rubbley_repel_cue.gd" id="18_repel_cue"]
@@ -28,6 +26,8 @@
 [ext_resource type="Resource" uid="uid://c4hbm7tq2rwye" path="res://game/characters/body_motion/body_motion_tuning.tres" id="26_body_motion_tuning"]
 [ext_resource type="PackedScene" uid="uid://c8fl0atfacen" path="res://game/characters/faces/floating_face.tscn" id="27_face"]
 [ext_resource type="Script" path="res://game/bodies/contact_reporter.gd" id="28_contacts"]
+[ext_resource type="Script" path="res://game/bodies/rubbley/rubbley_reaction_wiring.gd" id="29_wiring"]
+[ext_resource type="Resource" uid="uid://y3qvv4m3ithva" path="res://game/characters/reactions/reaction_wiring_tuning.tres" id="30_wiring_tuning"]
 
 [sub_resource type="SphereShape3D" id="SphereShape3D_collider"]
 resource_local_to_scene = true
@@ -87,12 +87,10 @@ shape = SubResource("SphereShape3D_collider")
 [node name="Visual" type="Node3D" parent="."]
 physics_interpolation_mode = 2
 
-[node name="Pop" type="Node3D" parent="Visual"]
-
-[node name="Mesh" parent="Visual/Pop" instance=ExtResource("3_rock")]
+[node name="Mesh" parent="Visual" instance=ExtResource("3_rock")]
 transform = Transform3D(0.75, 0, 0, 0, 0.75, 0, 0, 0, 0.75, 0, 0, 0)
 
-[node name="Rock" parent="Visual/Pop/Mesh" index="0"]
+[node name="Rock" parent="Visual/Mesh" index="0"]
 material_override = ExtResource("4_material")
 
 [node name="GravityBody" type="Node" parent="." node_paths=PackedStringArray("body")]
@@ -124,19 +122,13 @@ damage_tuning = ExtResource("13_damage")
 live_stats = NodePath("../LiveStats")
 body = NodePath("..")
 collider = NodePath("../Collider")
-mesh = NodePath("../Visual/Pop/Mesh")
+mesh = NodePath("../Visual/Mesh")
 moves = NodePath("../Moves")
 spin = NodePath("../Spin")
 
 [node name="Contacts" type="Node" parent="." node_paths=PackedStringArray("body")]
 script = ExtResource("28_contacts")
 body = NodePath("..")
-
-[node name="AbsorbPop" type="Node" parent="." node_paths=PackedStringArray("mass", "pivot")]
-script = ExtResource("14_pop")
-tuning = ExtResource("15_pop_tuning")
-mass = NodePath("../Mass")
-pivot = NodePath("../Visual/Pop")
 
 [node name="AttractRings" type="MeshInstance3D" parent="."]
 physics_interpolation_mode = 2
@@ -179,7 +171,7 @@ waves = NodePath("../RepelWaves")
 script = ExtResource("20_hit_flash")
 tuning = ExtResource("21_hit_flash_tuning")
 mass = NodePath("../Mass")
-mesh = NodePath("../Visual/Pop/Mesh/Rock")
+mesh = NodePath("../Visual/Mesh/Rock")
 
 [node name="Shield" type="MeshInstance3D" parent="."]
 visible = false
@@ -211,4 +203,15 @@ reaction_body = NodePath("../ReactionBody")
 body = NodePath("..")
 rng = NodePath("../Rng")
 
-[editable path="Visual/Pop/Mesh"]
+[node name="ReactionWiring" type="Node" parent="." node_paths=PackedStringArray("layer", "moves", "spin", "mass", "contacts", "gravity_body", "body")]
+script = ExtResource("29_wiring")
+layer = NodePath("../ReactionLayer")
+moves = NodePath("../Moves")
+spin = NodePath("../Spin")
+mass = NodePath("../Mass")
+contacts = NodePath("../Contacts")
+gravity_body = NodePath("../GravityBody")
+body = NodePath("..")
+tuning = ExtResource("30_wiring_tuning")
+
+[editable path="Visual/Mesh"]

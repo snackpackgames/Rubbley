@@ -3,7 +3,7 @@ extends GdUnitTestSuite
 ## and swell, with no collider under it (GDD Body Animation, ADR 0003).
 
 const SCENES: Dictionary[String, String] = {
-	"res://game/bodies/rubbley/rubbley.tscn": "Visual/Pop/Mesh",
+	"res://game/bodies/rubbley/rubbley.tscn": "Visual/Mesh",
 	"res://game/bodies/planet/planet.tscn": "Visual/Mesh",
 	"res://game/bodies/planet/anchored_planet.tscn": "Visual/Mesh",
 }

@@ -53,14 +53,14 @@ func test_every_shipped_tuning_stats_and_modifier_satisfies_invariants() -> void
 		elif res is ChippedRockTuning:
 			_check_chipped_rock_tuning(res as ChippedRockTuning, path)
 			checked_count += 1
-		elif res is AbsorbPopTuning:
-			_check_absorb_pop_tuning(res as AbsorbPopTuning, path)
-			checked_count += 1
 		elif res is HitFlashTuning:
 			_check_hit_flash_tuning(res as HitFlashTuning, path)
 			checked_count += 1
 		elif res is BodyMotionTuning:
 			_check_body_motion_tuning(res as BodyMotionTuning, path)
+			checked_count += 1
+		elif res is ReactionWiringTuning:
+			_check_reaction_wiring_tuning(res as ReactionWiringTuning, path)
 			checked_count += 1
 		elif res is FloatingFaceTuning:
 			_check_floating_face_tuning(res as FloatingFaceTuning, path)
@@ -320,9 +320,14 @@ func _check_chipped_rock_tuning(tuning: ChippedRockTuning, path: String) -> void
 	assert_int(tuning.shapes).override_failure_message(path).is_greater_equal(1)
 
 
-func _check_absorb_pop_tuning(tuning: AbsorbPopTuning, path: String) -> void:
-	assert_float(tuning.swell).override_failure_message(path).is_greater(0.0)
-	assert_float(tuning.duration_s).override_failure_message(path).is_greater(0.0)
+# Idle looks some way out, and Hit's full-strength speed sits above its floor. Each value
+# is pinned in reaction_feel_invariants_test.gd.
+func _check_reaction_wiring_tuning(tuning: ReactionWiringTuning, path: String) -> void:
+	assert_float(tuning.idle_gaze_range_m).override_failure_message(path).is_greater(0.0)
+	assert_float(tuning.hit_min_speed_m_per_s).override_failure_message(path) \
+			.is_greater_equal(0.0)
+	assert_float(tuning.hit_full_speed_m_per_s).override_failure_message(path) \
+			.is_greater(tuning.hit_min_speed_m_per_s)
 
 
 # The springs pull back, the squash stays short of flattening the body, and every length
