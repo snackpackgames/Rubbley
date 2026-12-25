@@ -47,6 +47,15 @@ jobs:
           godot --headless --path . --export-release web-playtest build/web-playtest/index.html
           test -f build/web-playtest/index.pck
 
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+
+      # Plays the exact files the deploy job publishes, so a build whose touch gestures
+      # don't work can't merge or reach the Playtest Build.
+      - name: Touch smoke test of the web export
+        run: node scripts/web_smoke.mjs build/web-playtest
+
       - uses: actions/upload-artifact@v7
         with:
           name: web-playtest

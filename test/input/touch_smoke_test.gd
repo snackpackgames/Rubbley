@@ -121,6 +121,48 @@ func test_a_pinch_out_fires_repel() -> void:
 	assert_bool(reticle_shown[0]).is_false()
 
 
+## On web, Godot turns each touch move into mouse motion at the finger too, even with mouse
+## emulation off. That motion never takes the aim from the pinch, so the well still lands
+## at the pinch centre when more motion arrives before the next physics tick.
+func test_mouse_motion_from_a_finger_does_not_take_a_pinchs_aim() -> void:
+	var pinched := Vector3(12, 0, 6)
+	var centre := _rig.camera.unproject_position(pinched)
+	var a := centre + Vector2(-100, 0)
+	var b := centre + Vector2(100, 0)
+	_touch(0, true, a)
+	_touch(1, true, b)
+	await get_tree().process_frame
+	for step in range(1, GESTURE_FRAMES + 1):
+		var by := Vector2(STEP_PX * step, 0)
+		_mouse_motion(a + by)
+		_drag(0, a + by)
+		_drag(1, b - by)
+		_mouse_motion(a + by)
+		await get_tree().physics_frame
+	var scheme := MoveInputService.instance.aim_scheme()
+	_touch(0, false, a)
+	_touch(1, false, b)
+	await step_seconds(SETTLE_S)
+
+	assert_int(scheme).is_equal(MoveInputService.Scheme.TOUCH)
+	var wells := _wells()
+	assert_int(wells.size()).is_equal(1)
+	var at := (wells[0] as GravityWell).global_position
+	assert_float(Vector2(at.x - pinched.x, at.z - pinched.z).length()).is_less(AIM_TOLERANCE_M)
+
+
+## Once every finger has lifted, the mouse can take the aim again.
+func test_the_mouse_takes_the_aim_back_after_a_pinch() -> void:
+	await test_a_pinch_out_fires_repel()
+	assert_int(MoveInputService.instance.aim_scheme()).is_equal(MoveInputService.Scheme.TOUCH)
+	_touch(0, false, Vector2.ZERO)
+	_touch(1, false, Vector2.ZERO)
+	_mouse_motion(Vector2(50, 50))
+	await step_seconds(SETTLE_S)
+	var scheme := MoveInputService.instance.aim_scheme()
+	assert_int(scheme).is_equal(MoveInputService.Scheme.MOUSE_KEYBOARD)
+
+
 ## A touch cancel mid long press releases Attract and hides the reticle. A finger that
 ## was already down is ignored until it lifts, but a new finger works at once, so a
 ## finger whose lift is lost can't swallow input for good.
@@ -298,5 +340,11 @@ func _cancel(index: int, at: Vector2) -> void:
 func _drag(index: int, at: Vector2) -> void:
 	var event := InputEventScreenDrag.new()
 	event.index = index
+	event.position = at
+	Input.parse_input_event(event)
+
+
+func _mouse_motion(at: Vector2) -> void:
+	var event := InputEventMouseMotion.new()
 	event.position = at
 	Input.parse_input_event(event)

@@ -165,8 +165,10 @@ func _exit_tree() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	# On web, Godot turns a finger's moves into mouse motion too, even with emulation off, so
+	# motion while a finger is down is that finger's. A real click still takes the aim.
 	var mouse := event as InputEventMouse
-	if mouse != null:
+	if mouse != null and not (mouse is InputEventMouseMotion and _touch.has_fingers_down()):
 		_pointer = mouse.position
 		_aim_scheme = Scheme.MOUSE_KEYBOARD
 	# Drags and lifts are read here, before UI can take them, so no finger stays down for

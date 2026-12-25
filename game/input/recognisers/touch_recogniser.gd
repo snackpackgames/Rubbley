@@ -70,13 +70,13 @@ func _init(tuning: InputTuning) -> void:
 func press(index: int, position: Vector2, time_s: float) -> void:
 	if _fingers.has(index):
 		release(index)
-	var finger := Finger.new(position, time_s)
+	var finger := Finger.new(index, position, time_s)
 	finger.can_swipe = swipe_allowed.call(position)
-	var partner := -1 if _pair != null else _partner_for(time_s)
+	var partner: Finger = null if _pair != null else _partner_for(time_s)
 	_fingers[index] = finger
-	if partner >= 0:
-		_pair = Pair.new(partner, index, _fingers[partner].position, position)
-		_fingers[partner].role = Finger.Role.PAIRED
+	if partner != null:
+		_pair = Pair.new(partner.index, index, partner.position, position)
+		partner.role = Finger.Role.PAIRED
 		finger.role = Finger.Role.PAIRED
 
 
@@ -162,6 +162,11 @@ func nudge() -> Vector2:
 	return Vector2(moved.x, -moved.y).limit_length(1.0)
 
 
+## Whether any finger is down, whatever it is doing.
+func has_fingers_down() -> bool:
+	return not _fingers.is_empty()
+
+
 ## Whether a long press is holding Attract: from when it was recognised until it lifts.
 func is_long_pressing() -> bool:
 	return _long_press != null
@@ -174,17 +179,17 @@ func long_press_point() -> Vector2:
 
 
 # The most recent swipe candidate still inside the second-finger window at
-# [param time_s], or -1 if there is none.
-func _partner_for(time_s: float) -> int:
-	var partner := -1
+# [param time_s], or null if there is none. No touch index can stand for "none": on web an
+# index is the browser's own identifier, which may be any integer.
+func _partner_for(time_s: float) -> Finger:
+	var partner: Finger
 	var latest := -INF
-	for index: int in _fingers:
-		var finger := _fingers[index]
+	for finger: Finger in _fingers.values():
 		if finger.role != Finger.Role.SWIPE_CANDIDATE:
 			continue
 		var since := time_s - finger.down_s
 		if since <= _tuning.second_finger_window_s and finger.down_s > latest and since >= 0.0:
-			partner = index
+			partner = finger
 			latest = finger.down_s
 	return partner
 
@@ -229,6 +234,8 @@ class Finger:
 		IGNORED,
 	}
 
+	## The finger's touch index: any integer, even a negative one.
+	var index: int
 	## What the finger is doing.
 	var role := Role.SWIPE_CANDIDATE
 	## Where the finger is now, in pixels.
@@ -248,7 +255,8 @@ class Finger:
 	var long_press_ruled_out := false
 
 
-	func _init(at: Vector2, at_time_s: float) -> void:
+	func _init(touch_index: int, at: Vector2, at_time_s: float) -> void:
+		index = touch_index
 		position = at
 		down_s = at_time_s
 		moved_s = at_time_s
