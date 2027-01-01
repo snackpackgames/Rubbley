@@ -170,8 +170,8 @@ J2 (tests or deliverable missing):
   add the missing test cases (gdUnit4 *_test.gd under test/unit/, mirroring the source path,
   asserting the behaviour the issue describes, including the boundary cases J2 names), or the
   missing deliverable (a doc line, a GLOSSARY.md term, an ADR in docs/adr/, playtest steps in
-  the PR body). Adding a GLOSSARY.md term or an ADR makes triage flag the PR under H1 next time;
-  that's expected. Follow the issue's acceptance criteria and the plan. If the missing test
+  the PR body). Adding an ADR makes triage flag the PR under H1 next time; that's expected.
+  Follow the issue's acceptance criteria and the plan. If the missing test
   belongs under test/input/, give up: this session can't run the input suite. If a new test fails
   because the code is wrong, treat it as a defect under STEP 3's rules: fix it only when the
   issue or plan states the intended behaviour unambiguously. Otherwise give up, and quote the

@@ -201,6 +201,8 @@ This is not a gameplay plan: it touches no feel path and implements nothing unde
 
 Implement #178's table exactly:
 
+> **Changed 2027-01-01:** `GLOSSARY.md` is no longer H1, and H11 no longer requires a closing link on docs-only PRs. The current rules are in [`docs/agents/pr-triage-routine-prompt.md`](../agents/pr-triage-routine-prompt.md#hard-rules).
+
 - [ ] **H1:** anything under `.github/`, `.claude/`, `.agents/`, `scripts/`, `docs/agents/`, `docs/adr/`, `docs/gdd/`, `addons/`, `unity/` or `art/`. Also `CLAUDE.md`, `AGENTS.md`, `CONTRIBUTING.md`, `GLOSSARY.md`, `skills-lock.json`, `export_presets.cfg`, `.godot-version`, `.gdscript-formatter-version`, `.gitignore`, `.gitattributes`, `.env*`, and **any** change to `project.godot`.
 - [ ] **H2:** `game/store/`, and `save/` (future).
 - [ ] **H3:** autoloads, read from `project.godot`. There is no `signals/` rule.
