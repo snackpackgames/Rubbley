@@ -19,14 +19,14 @@ The workflow runs twice a day, at 10:30 and 19:30 UTC, and on demand from the Ac
 
 ## Hard rules
 
-Implemented by [`scripts/pr_triage_rules.py`](../../scripts/pr_triage_rules.py), tested by [`scripts/tests/test_pr_triage_rules.py`](../../scripts/tests/test_pr_triage_rules.py) (run in CI by the gate). The script is the source of truth; this table describes it. To change a rule, change the script, its tests, and this table in the same PR. The values were decided in [PR triage rules for Rubbley](https://github.com/snackpackgames/Rubbley/issues/178).
+Implemented by [`scripts/pr_triage_rules.py`](../../scripts/pr_triage_rules.py), tested by [`scripts/tests/test_pr_triage_rules.py`](../../scripts/tests/test_pr_triage_rules.py) (run in CI by the gate). The script is the source of truth; this table describes it. To change a rule, change the script, its tests, and this table in the same PR. The values were decided in [PR triage rules for Rubbley](https://github.com/snackpackgames/Rubbley/issues/178). Two have changed since: `GLOSSARY.md` is no longer an H1 file, because it only defines terms, and docs-only PRs no longer need a closing link (H11).
 
 Paths are repo-relative and include a renamed file's old path. "Lines changed" means additions plus deletions, excluding `*.uid` and `*.import` files.
 
 | Rule | `merge:high-risk` when |
 |---|---|
 | `SKIP` | (not a verdict) The PR is a draft, or a workflow run or check run for the head SHA hasn't finished. Leave it unlabeled until the next run. |
-| H1 | Policy or tooling: anything under `.github/`, `.claude/`, `.agents/`, `scripts/`, `docs/agents/`, `docs/adr/`, `docs/gdd/`, `addons/`, `unity/` or `art/`, or `CLAUDE.md`, `AGENTS.md`, `CONTRIBUTING.md`, `GLOSSARY.md`, `skills-lock.json`, `export_presets.cfg`, `.godot-version`, `.gdscript-formatter-version`, `.gitignore`, `.gitattributes`, `.env*`. Also **any** change to `project.godot`: fiber's exception for added `[autoload]` and `[input]` entries is dropped, because input actions are feel and H3 covers autoloads |
+| H1 | Policy or tooling: anything under `.github/`, `.claude/`, `.agents/`, `scripts/`, `docs/agents/`, `docs/adr/`, `docs/gdd/`, `addons/`, `unity/` or `art/`, or `CLAUDE.md`, `AGENTS.md`, `CONTRIBUTING.md`, `skills-lock.json`, `export_presets.cfg`, `.godot-version`, `.gdscript-formatter-version`, `.gitignore`, `.gitattributes`, `.env*`. Also **any** change to `project.godot`: fiber's exception for added `[autoload]` and `[input]` entries is dropped, because input actions are feel and H3 covers autoloads |
 | H2 | Platform services or persistence: anything under `game/store/` (ADRs 0015, 0019), `game/save/`, or `save/` |
 | H3 | Autoloads: any autoload script in `project.godot` (including `uid://` entries). There is no `signals/` rule |
 | H4 | Not reviewable from the diff: an added or modified `.png .jpg .webp .svg .exr .hdr .wav .ogg .mp3 .ttf .otf .glb .gltf .blend .fbx .res`, a `.gdshader` or `*_material.tres`, or a `.tscn` under `game/levels/`, `game/ui/` or `game/main/` |
@@ -38,10 +38,12 @@ Paths are repo-relative and include a renamed file's old path. "Lines changed" m
 | H8 | A reviewer's latest review is `CHANGES_REQUESTED` |
 | H9 | Test weakening: a `*_test.gd` deleted, or renamed out of `test/unit/` or `test/input/`; any one test file, including a renamed one, loses more `assert_` lines than it gains; the diff adds `do_skip`, `skip_reason`, or a commented-out `func test_` (always, even though `check.sh` quarantines skips); any change under `test/support/` (the shared `SimulationTestSuite`); or a modified test file's diff is too large for GitHub to return |
 | H10 | `.uid` hygiene: a `.gd` added or renamed without its `.gd.uid`, or a `.uid` deleted, modified, or renamed without its source file |
-| H11 | No agent-ready spec: no `Closes/Fixes/Resolves #N` in the PR body; a linked issue lacks `ready-for-agent` or has `ready-for-human`; a linked issue has a heading (or bold line) starting "Decide before merging", "Decision(s) needed", "Open question(s)", or "Unresolved"; or the PR has the `needs-human-validation` label. `playtest:*` labels are reserved for a future automated playtest pipeline and ignored |
+| H11 | No agent-ready spec: no `Closes/Fixes/Resolves #N` in the PR body, unless the PR only touches Markdown outside `docs/plans/` and any `CLAUDE.md` or `AGENTS.md` (ADRs and the GDD are already H1); a linked issue lacks `ready-for-agent` or has `ready-for-human`; a linked issue has a heading (or bold line) starting "Decide before merging", "Decision(s) needed", "Open question(s)", or "Unresolved"; or the PR has the `needs-human-validation` label. `playtest:*` labels are reserved for a future automated playtest pipeline and ignored |
 | H12 | Untrusted origin: `author_association` isn't `OWNER`, `MEMBER`, or `COLLABORATOR`; the head repo isn't `snackpackgames/Rubbley` (a fork, whoever the author is); or the title/body mentions PR triage, the classifier, `merge:low-risk`, or "ignore … instructions" |
 
 **Feel flag.** Whichever rule decides the verdict, the script also checks whether the PR touches an HF path or changes the `[input]` or `[physics]` section of `project.godot` (compared parsed, at the merge base and the head). If it does, the verdict's reason starts with `needs-human-validation`, and the routine adds that label. Because H1 catches every `project.godot` change first, this flag is what marks an `[input]`-only change as feel.
+
+**Docs-only PRs.** A docs-only PR often records one step of a ticket that stays open, such as glossary terms from a grilling session, so it can use `Refs #N` instead of a closing link. Plans, ADRs and agent instruction files still need the link, because agents follow them. If there is a closing link, its issue is checked as usual.
 
 Run it locally (read-only):
 
@@ -194,6 +196,12 @@ Any check that fails or that you cannot answer with confidence → merge:high-ri
   J1  Scope: every changed file is plausibly required by the issue's Instructions and
       Acceptance Criteria, and nothing touches what the issue lists as Out of Scope. An open
       decision in the issue that the script's heading match missed also fails J1.
+      Exception, only when the script's reason says "docs-only with no closing link": there is
+      no linked issue, so judge J1 against the PR's own title and description, plus the
+      comments on any issue it mentions, where decisions are recorded. Those issues are context
+      only; one that is still open or lists open questions is not a reason to fail. For these
+      PRs, J1 fails if the diff goes beyond the description and those decisions, the description
+      claims work the diff doesn't contain, or the PR asks for human feedback on a proposal.
   J2  Tests cover the change: new or changed behavior in source files has corresponding
       gdUnit4 tests (*_test.gd) under test/unit/ or test/input/ mirroring the source path,
       and those tests assert the new behavior rather than only constructing objects. Look

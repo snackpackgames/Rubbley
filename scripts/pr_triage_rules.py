@@ -41,7 +41,7 @@ H1_DIRS = (
 )
 # Unlike fiber, any project.godot change is H1: input actions are feel, and H3 covers autoloads.
 H1_FILES = {
-	"CLAUDE.md", "AGENTS.md", "CONTRIBUTING.md", "GLOSSARY.md", "skills-lock.json", "export_presets.cfg",
+	"CLAUDE.md", "AGENTS.md", "CONTRIBUTING.md", "skills-lock.json", "export_presets.cfg",
 	".godot-version", ".gdscript-formatter-version", ".gitignore", ".gitattributes", "project.godot",
 }
 # Platform services (ADRs 0015, 0019) and persistence. game/save/ holds the settings save service.
@@ -68,6 +68,9 @@ TEST_DIRS = ("test/unit/", "test/input/")
 BAD_CHECK_CONCLUSIONS = {"failure", "cancelled", "timed_out", "action_required"}
 CLOSING_LINK = re.compile(
 	r"\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s*:?\s+(?:snackpackgames/Rubbley)?#(\d+)", re.I)
+# Docs that agents follow as instructions. A change to one always needs a closing link (H11).
+AGENT_DOC_DIRS = ("docs/plans/", "docs/adr/", "docs/gdd/")
+AGENT_DOC_NAMES = {"agents.md", "claude.md"}
 OPEN_DECISION = re.compile(
 	r"^\s*(?:#{1,6}\s*|\*\*)\s*(?:decide before merg|decisions? needed|open questions?|unresolved)",
 	re.I | re.M)
@@ -343,8 +346,9 @@ def _first_rule(facts):
 	if match := ADDRESSES_CLASSIFIER.search(facts["title"] + "\n" + facts["body"]):
 		return "H12", f"PR text addresses the classifier ({match.group(0)!r})"
 
-	issues = ", ".join(f"#{issue['number']}" for issue in facts["issues"])
-	return "PASS", f"{len(files)} files, {lines} lines, closes {issues}"
+	closes = ", ".join(f"#{issue['number']}" for issue in facts["issues"])
+	link = f"closes {closes}" if closes else "docs-only with no closing link"
+	return "PASS", f"{len(files)} files, {lines} lines, {link}"
 
 
 def _is_feel_path(path):
@@ -412,8 +416,20 @@ def _uid_hygiene(files, names):
 	return None
 
 
+def _closing_link_optional(files):
+	"""Whether a PR only touches Markdown that no agent takes instructions from.
+
+	Such a PR often records one step of a ticket that stays open, so a missing link isn't a risk."""
+	paths = list(_touched_paths(files))
+	return bool(paths) and all(
+		path.endswith(".md")
+		and not path.startswith(AGENT_DOC_DIRS)
+		and os.path.basename(path).lower() not in AGENT_DOC_NAMES
+		for path in paths)
+
+
 def _spec_readiness(facts):
-	if not facts["issues"]:
+	if not facts["issues"] and not _closing_link_optional(facts["files"]):
 		return "no Closes/Fixes/Resolves #N link in the PR body"
 	for issue in facts["issues"]:
 		if "ready-for-agent" not in issue["labels"]:

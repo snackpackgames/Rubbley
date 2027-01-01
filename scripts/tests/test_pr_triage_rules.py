@@ -137,7 +137,7 @@ class ClassifyTest(unittest.TestCase):
 					needs_human_validation=False)
 
 	def test_h1_named_files(self):
-		for path in ("CLAUDE.md", "AGENTS.md", "CONTRIBUTING.md", "GLOSSARY.md", "skills-lock.json",
+		for path in ("CLAUDE.md", "AGENTS.md", "CONTRIBUTING.md", "skills-lock.json",
 				"export_presets.cfg", ".godot-version", ".gdscript-formatter-version", ".gitignore",
 				".gitattributes", ".env.example"):
 			with self.subTest(path=path):
@@ -475,6 +475,30 @@ class ClassifyTest(unittest.TestCase):
 		issues = [{"number": 42, "labels": ["ready-for-agent"], "body": ""},
 			{"number": 43, "labels": [], "body": ""}]
 		self.assertVerdict(facts_with(issues=issues), "H11")
+
+	def test_h11_docs_only_needs_no_closing_link(self):
+		files = [source_file("GLOSSARY.md", status="modified"), source_file("docs/research/x.md")]
+		reason = self.assertVerdict(facts_with(files=files, issues=[]), "PASS")
+		self.assertIn("no closing link", reason)
+
+	def test_h11_docs_agents_follow_need_a_closing_link(self):
+		for path in ("docs/plans/x.md", "game/CLAUDE.md", "game/AGENTS.md", "game/common/rubble_pool.tres"):
+			with self.subTest(path=path):
+				files = [source_file("GLOSSARY.md", status="modified"), source_file(path, status="modified")]
+				self.assertVerdict(facts_with(files=files, issues=[]), "H11")
+
+	def test_h11_file_renamed_to_markdown_needs_a_closing_link(self):
+		files = [source_file("docs/research/x.md", status="renamed", previous_filename="game/common/build.py")]
+		self.assertVerdict(facts_with(files=files, issues=[]), "H11")
+
+	def test_h11_no_files_needs_a_closing_link(self):
+		self.assertVerdict(facts_with(files=[], issues=[]), "H11")
+
+	def test_h11_docs_only_still_checks_issue_and_label(self):
+		files = [source_file("GLOSSARY.md", status="modified")]
+		unready = [{"number": 42, "labels": ["wayfinder:grilling"], "body": ""}]
+		self.assertVerdict(facts_with(files=files, issues=unready), "H11")
+		self.assertVerdict(facts_with(files=files, issues=[], labels=["needs-human-validation"]), "H11")
 
 	def test_h11_needs_human_validation_label(self):
 		self.assertVerdict(facts_with(labels=["feature", "needs-human-validation"]), "H11")
