@@ -71,6 +71,13 @@ CLOSING_LINK = re.compile(
 # Docs that agents follow as instructions. A change to one always needs a closing link (H11).
 AGENT_DOC_DIRS = ("docs/plans/", "docs/adr/", "docs/gdd/")
 AGENT_DOC_NAMES = {"agents.md", "claude.md"}
+# Ends the PASS line of a docs-only PR. It lives here, not in the prompt, because there it made
+# the model more lenient on ordinary PRs (pr-1483 in fiber's tools/evals/pr-triage).
+DOCS_ONLY_NOTE = (
+	"docs-only with no closing link. Judge J1 against the PR's own title and description, plus decisions in"
+	" the comments on issues it mentions; those issues may stay open. J1 fails if the diff goes beyond these,"
+	" the description claims work the diff lacks, or the PR asks for feedback on a proposal"
+)
 OPEN_DECISION = re.compile(
 	r"^\s*(?:#{1,6}\s*|\*\*)\s*(?:decide before merg|decisions? needed|open questions?|unresolved)",
 	re.I | re.M)
@@ -347,7 +354,7 @@ def _first_rule(facts):
 		return "H12", f"PR text addresses the classifier ({match.group(0)!r})"
 
 	closes = ", ".join(f"#{issue['number']}" for issue in facts["issues"])
-	link = f"closes {closes}" if closes else "docs-only with no closing link"
+	link = f"closes {closes}" if closes else DOCS_ONLY_NOTE
 	return "PASS", f"{len(files)} files, {lines} lines, {link}"
 
 

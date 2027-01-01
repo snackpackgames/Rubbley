@@ -43,7 +43,7 @@ Paths are repo-relative and include a renamed file's old path. "Lines changed" m
 
 **Feel flag.** Whichever rule decides the verdict, the script also checks whether the PR touches an HF path or changes the `[input]` or `[physics]` section of `project.godot` (compared parsed, at the merge base and the head). If it does, the verdict's reason starts with `needs-human-validation`, and the routine adds that label. Because H1 catches every `project.godot` change first, this flag is what marks an `[input]`-only change as feel.
 
-**Docs-only PRs.** A docs-only PR often records one step of a ticket that stays open, such as glossary terms from a grilling session, so it can use `Refs #N` instead of a closing link. Plans, ADRs and agent instruction files still need the link, because agents follow them. If there is a closing link, its issue is checked as usual.
+**Docs-only PRs.** A docs-only PR often records one step of a ticket that stays open, such as glossary terms from a grilling session, so it can use `Refs #N` instead of a closing link. Plans, ADRs and agent instruction files still need the link, because agents follow them. If there is a closing link, its issue is checked as usual. With no linked issue to judge J1 against, the script's `PASS` line says what to use instead. That instruction is in the script, not the prompt, so it can't affect how other PRs are judged.
 
 Run it locally (read-only):
 
@@ -196,12 +196,6 @@ Any check that fails or that you cannot answer with confidence → merge:high-ri
   J1  Scope: every changed file is plausibly required by the issue's Instructions and
       Acceptance Criteria, and nothing touches what the issue lists as Out of Scope. An open
       decision in the issue that the script's heading match missed also fails J1.
-      Exception, only when the script's reason says "docs-only with no closing link": there is
-      no linked issue, so judge J1 against the PR's own title and description, plus the
-      comments on any issue it mentions, where decisions are recorded. Those issues are context
-      only; one that is still open or lists open questions is not a reason to fail. For these
-      PRs, J1 fails if the diff goes beyond the description and those decisions, the description
-      claims work the diff doesn't contain, or the PR asks for human feedback on a proposal.
   J2  Tests cover the change: new or changed behavior in source files has corresponding
       gdUnit4 tests (*_test.gd) under test/unit/ or test/input/ mirroring the source path,
       and those tests assert the new behavior rather than only constructing objects. Look
